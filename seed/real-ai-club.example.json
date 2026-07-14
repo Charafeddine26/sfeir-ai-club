@@ -1,0 +1,19 @@
+{
+  "club": { "slug": "sfeir-lux-ai-club", "name": "SFEIR LUX AI Club", "tagline": "Stay Local. Stay Tech. Stay SFEIR.", "scheduleNote": "Hebdomadaire — mardi/jeudi", "isFictional": false },
+  "episodes": [
+    {
+      "episodeNumber": 1, "title": "<REMPLACER: titre réel épisode 1>", "dateIso": "2026-06-11T10:00:00.000Z",
+      "format": "midi", "locationOnsite": "<REMPLACER: salle>", "locationRemote": "Google Meet",
+      "synopsisFr": "<REMPLACER ou laisser null>", "synopsisEn": null,
+      "credits": [ { "name": "<REMPLACER: présentateur réel>", "role": "presenter" }, { "name": "<REMPLACER: organisateur>", "role": "organizer" } ],
+      "topics": ["<REMPLACER>"], "status": "published"
+    },
+    {
+      "episodeNumber": 6, "title": "Club Archive — l'archive qui se remplit toute seule", "dateIso": "2026-07-23T10:00:00.000Z",
+      "format": "midi", "locationOnsite": null, "locationRemote": "Google Meet",
+      "synopsisFr": "Démo de l'archive des clubs : de l'email d'annonce à la page d'épisode, automatiquement.", "synopsisEn": null,
+      "credits": [ { "name": "Charaf Eddine Benerrazam", "role": "presenter" } ],
+      "topics": ["LLM", "archives", "clubs"], "status": "published"
+    }
+  ]
+}

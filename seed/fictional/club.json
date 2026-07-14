@@ -1,0 +1,190 @@
+{
+  "club": {
+    "slug": "club-cloud-craft",
+    "name": "Club Cloud & Craft",
+    "tagline": "On bricole le cloud, proprement.",
+    "description": "Club interne (fictif) dédié aux pratiques cloud et à l'artisanat logiciel : infrastructure, observabilité, coûts, plateformes et qualité. Une session par semaine, le jeudi midi.",
+    "scheduleNote": "Hebdomadaire — jeudi midi",
+    "isFictional": true
+  },
+  "episodes": [
+    {
+      "episodeNumber": 1,
+      "title": "Terraform sans les larmes : structurer ses modules",
+      "dateIso": "2026-05-28T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "Comment découper une base Terraform qui grossit sans qu'elle devienne ingérable. On part d'un mono-fichier de 900 lignes, on introduit des modules réutilisables, des workspaces par environnement, et une convention de nommage qui tient la route. Discussion honnête sur ce qui casse en vrai : dépendances implicites, state partagé, et migrations de ressources.",
+      "synopsisEn": "How to split a growing Terraform codebase before it becomes unmanageable. Starting from a 900-line monolith, we introduce reusable modules, per-environment workspaces, and a naming convention that survives contact with reality. An honest discussion of what actually breaks: implicit dependencies, shared state, and resource migrations.",
+      "keyTakeaways": [
+        "Un module = une responsabilité ; éviter les modules fourre-tout.",
+        "Le state distant + verrouillage n'est pas optionnel à plus d'une personne.",
+        "Renommer une ressource = `moved` block, pas destroy/create."
+      ],
+      "credits": [
+        { "name": "Loïc Baumann", "role": "presenter" },
+        { "name": "Théo Vandenberg", "role": "organizer" }
+      ],
+      "topics": ["Terraform", "Infrastructure as Code", "modularité", "DevOps"],
+      "artifacts": [
+        { "kind": "repo", "url": "https://github.com/club-cloud-craft/terraform-modules-demo", "label": "Exemples de modules" },
+        { "kind": "slides", "url": "https://slides.example.com/tf-sans-larmes", "label": "Slides" }
+      ],
+      "transcript": "euh voilà donc aujourd'hui Terraform... bon alors le problème c'est qu'on avait un seul fichier main.tf de genre 900 lignes personne osait y toucher. donc l'idée c'était de découper en modules. [inaudible] ouais un module par... enfin une responsabilité par module quoi, le réseau d'un côté, la base de données de l'autre. question de la salle: et le state? alors oui très bonne question le state faut le mettre en distant, S3 ou GCS avec le verrouillage sinon à deux vous écrasez tout. euh... j'ai oublié de dire, pour renommer une ressource surtout pas destroy et recreate, y'a les blocs moved maintenant. voilà. quelqu'un demandait pour les workspaces, nous on fait un workspace par environnement mais c'est débattable hein certains préfèrent des dossiers séparés. bref.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 2,
+      "title": "Observabilité : arrêter de deviner en production",
+      "dateIso": "2026-06-04T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "Traces, métriques et logs : les trois piliers, mais surtout comment les relier. On montre un incident rejoué de bout en bout avec OpenTelemetry, du trace-id qui suit la requête jusqu'au tableau de bord. Le vrai sujet : quels signaux valent la peine d'être alertés, et lesquels ne font que du bruit.",
+      "synopsisEn": "Traces, metrics and logs: the three pillars, but mostly how to connect them. We replay an incident end to end with OpenTelemetry, following a trace-id from the request to the dashboard. The real topic: which signals are worth alerting on, and which are just noise.",
+      "keyTakeaways": [
+        "Corréler par trace-id vaut mieux que trois onglets ouverts.",
+        "Alerter sur les symptômes (latence, erreurs), pas sur les causes.",
+        "Un dashboard que personne ne regarde n'est pas de l'observabilité."
+      ],
+      "credits": [
+        { "name": "Priya Venkatesan", "role": "presenter" },
+        { "name": "Nadia El Amrani", "role": "organizer" }
+      ],
+      "topics": ["observabilité", "OpenTelemetry", "monitoring", "SRE"],
+      "artifacts": [
+        { "kind": "recording", "url": "https://videos.example.com/observabilite-prod", "label": "Rediffusion" }
+      ],
+      "transcript": "bon donc l'observabilité... alors tout le monde dit les trois piliers logs métriques traces mais en vrai le truc c'est de les relier. euh je vous montre un incident qu'on a eu, enfin un incident rejoué hein pas des vraies données. donc là vous voyez le trace-id il suit la requête partout. [silence] question: vous alertez sur quoi? alors nous on alerte sur les symptômes, la latence, le taux d'erreur, pas sur genre le CPU parce que le CPU haut c'est pas forcément un problème. ah oui et les dashboards, on en avait fait quinze, personne les regardait, on est passés à trois. voilà c'est tout bête mais... ouais.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 3,
+      "title": "FinOps : lire sa facture cloud sans pleurer",
+      "dateIso": "2026-06-11T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "La facture cloud a doublé et personne ne sait pourquoi. On décortique un vrai poste de dépense (fictif), on met des tags de coût par équipe, et on identifie les trois classiques : environnements de test jamais éteints, stockage oublié, et sur-dimensionnement par prudence. Objectif : rendre le coût visible avant de le réduire.",
+      "synopsisEn": "The cloud bill doubled and nobody knows why. We break down a (fictional) spending line, add per-team cost tags, and spot the three classics: test environments never shut down, forgotten storage, and over-provisioning out of caution. Goal: make cost visible before cutting it.",
+      "keyTakeaways": [
+        "On ne réduit que ce qu'on peut attribuer : taguer d'abord.",
+        "Les environnements de test la nuit et le week-end : à éteindre.",
+        "Le sur-dimensionnement 'au cas où' est la dépense la plus silencieuse."
+      ],
+      "credits": [
+        { "name": "Yannick Roux", "role": "presenter" },
+        { "name": "Théo Vandenberg", "role": "organizer" }
+      ],
+      "topics": ["FinOps", "coûts cloud", "gouvernance", "optimisation"],
+      "artifacts": [
+        { "kind": "slides", "url": "https://slides.example.com/finops-facture", "label": "Slides" }
+      ],
+      "transcript": "alors FinOps... le mot fait peur mais c'est juste regarder sa facture quoi. donc chez nous elle avait doublé, [inaudible] et personne savait pourquoi. première étape on tague. tag par équipe, par environnement. et là magie tu vois que c'est les environnements de test qui tournent la nuit pour rien. euh... question du fond de la salle j'entends pas... ah oui le stockage, ouais y'avait des snapshots de 2024 jamais supprimés. et le dernier classique c'est le sur-dimensionnement, genre on prend une grosse instance au cas où et elle est à 4% de CPU. voilà. le message c'est: rendez le coût visible, la réduction vient après, toute seule presque.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 4,
+      "title": "Kubernetes au quotidien : ce qu'on aurait aimé savoir",
+      "dateIso": "2026-06-18T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "Pas une intro à Kubernetes de plus, mais un retour de terrain : les requests/limits mal réglés, les probes qui tuent les pods sains, et les ConfigMaps qui deviennent des fichiers de 2000 lignes. Un tour des pièges concrets et des réglages par défaut raisonnables.",
+      "synopsisEn": "Not yet another Kubernetes intro, but field feedback: misconfigured requests/limits, probes that kill healthy pods, and ConfigMaps that grow into 2000-line files. A tour of concrete traps and sane defaults.",
+      "keyTakeaways": [
+        "Sans requests, l'ordonnanceur joue à l'aveugle.",
+        "Une liveness probe trop agressive redémarre des pods en bonne santé.",
+        "Un ConfigMap géant est un signe de conception, pas de config."
+      ],
+      "credits": [
+        { "name": "Camille Lefèvre", "role": "presenter" },
+        { "name": "Nadia El Amrani", "role": "organizer" }
+      ],
+      "topics": ["Kubernetes", "conteneurs", "orchestration", "DevOps"],
+      "artifacts": [
+        { "kind": "repo", "url": "https://github.com/club-cloud-craft/k8s-pieges", "label": "Manifests d'exemple" },
+        { "kind": "slides", "url": "https://slides.example.com/k8s-quotidien", "label": "Slides" }
+      ],
+      "transcript": "kubernetes donc... non non c'est pas une intro encore une fois, y'en a marre des intros. je voulais parler des trucs qui font mal en vrai. les requests et limits déjà, si tu mets pas de requests l'ordonnanceur il sait pas placer tes pods, il joue à l'aveugle. après les probes, alors ça [rire] la liveness probe trop agressive elle te redémarre des pods qui vont très bien. euh quelqu'un: et readiness? oui readiness c'est différent c'est pour le trafic. et le dernier truc les ConfigMaps qui font 2000 lignes, là c'est plus de la config c'est... enfin faut revoir la conception quoi. voilà en gros.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 5,
+      "title": "Tests qui servent : au-delà de la couverture",
+      "dateIso": "2026-06-25T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "100% de couverture et pourtant ça casse en prod : pourquoi ? On distingue les tests qui protègent d'un changement de comportement de ceux qui figent l'implémentation. Démonstration de tests de contrat entre deux services, et discussion sur le juste niveau de mocking.",
+      "synopsisEn": "100% coverage and it still breaks in prod: why? We separate tests that guard behavior from tests that freeze implementation. A demo of contract tests between two services, and a discussion on the right amount of mocking.",
+      "keyTakeaways": [
+        "La couverture mesure les lignes exécutées, pas le comportement vérifié.",
+        "Trop de mocks : on teste ses mocks, pas son code.",
+        "Un test de contrat attrape ce que les tests unitaires ratent."
+      ],
+      "credits": [
+        { "name": "Anton Weber", "role": "presenter" },
+        { "name": "Théo Vandenberg", "role": "organizer" }
+      ],
+      "topics": ["tests", "qualité logicielle", "tests de contrat", "craft"],
+      "artifacts": [
+        { "kind": "recording", "url": "https://videos.example.com/tests-qui-servent", "label": "Rediffusion" }
+      ],
+      "transcript": "les tests bon... alors le paradoxe c'est qu'on avait 100% de couverture et ça cassait quand même en prod. pourquoi? parce que la couverture ça compte les lignes exécutées, pas ce que t'as vraiment vérifié. euh... y'a des tests qui protègent le comportement et des tests qui figent l'implémentation, ceux-là ils cassent dès que tu refactorises pour rien. le mocking aussi, si tu mockes tout tu testes tes mocks. [inaudible] question sur les tests de contrat, ouais je montre, entre deux services tu vérifies que le contrat tient, ça attrape des trucs que l'unitaire voit jamais. voilà.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 6,
+      "title": "Developer Experience : le pipeline ne doit pas faire mal",
+      "dateIso": "2026-07-02T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "Un build de 40 minutes, un setup local d'une journée : la DX invisible qui coûte cher. On mesure le temps du premier commit d'un nouvel arrivant, on met un cache de dépendances, et on parle des scripts 'make dev' qui sauvent des heures. La productivité comme sujet d'ingénierie, pas de motivation.",
+      "synopsisEn": "A 40-minute build, a full-day local setup: the invisible DX that costs a lot. We measure a newcomer's time-to-first-commit, add a dependency cache, and talk about the 'make dev' scripts that save hours. Productivity as an engineering topic, not a motivational one.",
+      "keyTakeaways": [
+        "Le temps jusqu'au premier commit est une métrique, mesurez-la.",
+        "Un cache de dépendances bien placé transforme un pipeline.",
+        "Automatiser le setup local vaut mieux qu'un README de 3 pages."
+      ],
+      "credits": [
+        { "name": "Farid Benali", "role": "presenter" },
+        { "name": "Nadia El Amrani", "role": "organizer" }
+      ],
+      "topics": ["Developer Experience", "CI/CD", "productivité", "outillage"],
+      "artifacts": [
+        { "kind": "slides", "url": "https://slides.example.com/dx-pipeline", "label": "Slides" },
+        { "kind": "repo", "url": "https://github.com/club-cloud-craft/dx-starter", "label": "Starter make dev" }
+      ],
+      "transcript": "la DX... developer experience donc. le déclencheur c'était un nouveau qui a mis une journée entière à faire tourner le projet en local. une journée! donc on a mesuré, le temps jusqu'au premier commit, c'est une vraie métrique. euh le build faisait 40 minutes, on a mis un cache sur les dépendances, [inaudible] divisé par trois. et le fameux script make dev, un seul truc à lancer, ça remplace un README de 3 pages que personne lit jusqu'au bout. question: et le CI? oui pareil, cache, parallélisation. voilà, la prod des devs c'est de l'ingénierie, pas de la motivation.",
+      "status": "published"
+    },
+    {
+      "episodeNumber": 7,
+      "title": "Secrets et sécurité : ne pas se tirer une balle dans le pied",
+      "dateIso": "2026-07-09T10:00:00.000Z",
+      "format": "midi",
+      "locationOnsite": "Luxembourg — Salle Atelier (3e étage)",
+      "locationRemote": "Google Meet",
+      "synopsisFr": "Les secrets en clair dans le dépôt, la clé d'API partagée sur Slack : les fuites les plus communes ne sont pas les plus sophistiquées. On met en place un gestionnaire de secrets, la rotation, et le scan automatique des commits. Un focus sur le principe du moindre privilège, appliqué pour de vrai.",
+      "synopsisEn": "Secrets in plain text in the repo, an API key shared on Slack: the most common leaks aren't the most sophisticated. We set up a secrets manager, rotation, and automatic commit scanning. A focus on least privilege, actually applied.",
+      "keyTakeaways": [
+        "Un secret qui a touché un dépôt est compromis : rotation obligatoire.",
+        "Le scan de secrets dans le CI attrape les erreurs avant le push.",
+        "Moindre privilège : commencez à zéro accès, ajoutez au besoin."
+      ],
+      "credits": [
+        { "name": "Sofia Marchetti", "role": "presenter" },
+        { "name": "Théo Vandenberg", "role": "organizer" }
+      ],
+      "topics": ["sécurité", "gestion des secrets", "moindre privilège", "DevSecOps"],
+      "artifacts": [
+        { "kind": "slides", "url": "https://slides.example.com/secrets-securite", "label": "Slides" }
+      ],
+      "transcript": "sécurité donc, et surtout les secrets. alors le truc c'est que les fuites les plus communes c'est pas des attaques de ouf, c'est la clé d'API collée dans Slack, ou en clair dans le dépôt. euh donc gestionnaire de secrets, un vrai, et la rotation. important: un secret qui a touché un dépôt, même supprimé après, il est compromis, faut le tourner. [inaudible] on met un scan dans le CI qui attrape ça avant le push. et le moindre privilège, alors tout le monde en parle mais concrètement vous commencez à zéro accès et vous ajoutez au besoin, pas l'inverse. question sur les tokens... ah on a plus le temps? ok bon on en reparle. voilà merci.",
+      "status": "published"
+    }
+  ]
+}
