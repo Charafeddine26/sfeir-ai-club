@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Test//Test//FR
+BEGIN:VEVENT
+UID:test-episode-7@example.com
+DTSTAMP:20260701T090000Z
+DTSTART;TZID=Europe/Paris:20260723T120000
+DTEND;TZID=Europe/Paris:20260723T130000
+SUMMARY:🥪 [Club Fiction] Épisode 7 : Sujet de test
+DESCRIPTION:Présentation par Maxime Delcourt.
+LOCATION:Luxembourg-6ième étage-Salle Test (12)
+ORGANIZER;CN=Sacha Lemoine:mailto:lemoine.s@example.com
+END:VEVENT
+END:VCALENDAR
