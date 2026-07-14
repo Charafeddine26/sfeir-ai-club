@@ -59,23 +59,24 @@ One provider-agnostic module using **Vercel AI SDK** `generateObject` (chat) + `
 
 Rules:
 - All extraction calls use structured output (strict zod schema); the model never free-texts into the DB.
-- The LLM **never emits datetimes or locations from raw calendar data** — those come from node-ical. The LLM only sees prose (email body / SUMMARY / DESCRIPTION / transcript) and returns title, synopses, takeaways, credits, topics.
+- The LLM **never emits datetimes or locations, period** — they are not in any LLM schema. `.ics` input → node-ical fills them deterministically; pasted prose input → the human enters date/location in the review screen (pre-filled only from `.ics` when available). The LLM only sees prose (email body / SUMMARY / DESCRIPTION / transcript) and returns title, synopses, takeaways, credits, topics, audience lists.
+- **Replay layer (demo insurance):** `llm.ts` supports committed fixture JSON keyed by SHA-256 of the input text. Used as the provider when `LLM_PROVIDER=replay` (offline dev), and as automatic fallback when a live call errors or exceeds ~45s for a known input hash.
 - Do **not** build any client that replays the RAISE SSO session cookie. Sanctioned bearer key or nothing.
 - If Vertex is ever called directly (post-MVP), use an EU regional endpoint (`europe-west1`), never the global endpoint.
 
 ### 3.2 Notifier (`src/lib/notifier.ts`)
 
-One function `notifyEpisodePublished(episode)`. Dev: console log of the card payload. Prod: HTTP POST of a cardsV2 card to a Google Chat incoming-webhook URL (`CHAT_WEBHOOK_URL`; no OAuth). Known constraints: webhook creation requires the org admin setting to be on; 1 QPS per space; the URL is a bearer secret (env only, never committed).
+One function `notifyEpisodePublished(episode)`. Transport is selected by **presence of `CHAT_WEBHOOK_URL`** (never by NODE_ENV — the demo runs on `npm run dev` and must fire a real card): unset → console log of the card payload; set → HTTP POST of a cardsV2 card to that Google Chat incoming-webhook URL (no OAuth). Known constraints: webhook creation requires the org admin setting to be on; 1 QPS per space; the URL is a bearer secret (env only, never committed).
 
 ## 4. Data model (Drizzle / Postgres)
 
 - **Club** — id, slug, name, tagline, description, scheduleNote (e.g. "weekly Tue/Thu, midi"), isFictional (bool, for the synthetic seed club).
-- **Episode** — id, clubId, episodeNumber, title, date (`timestamptz`, rendered in Europe/Luxembourg), format (e.g. "midi"), locationOnsite, locationRemote (Meet), synopsisFr, synopsisEn, keyTakeaways (string[]), status (`draft` | `published`), sourceKind (`invite` | `transcript` | `manual`), rawSource (text — the pasted email/transcript, for provenance + future re-enrichment), createdAt/updatedAt. **Derived display state:** upcoming (date in future) vs completed — computed, not stored.
+- **Episode** — id, clubId, episodeNumber, title, date (`timestamptz`, rendered in Europe/Luxembourg), format (e.g. "midi"), locationOnsite, locationRemote (Meet), synopsisFr, synopsisEn, keyTakeaways (string[]), audienceLists (string[] — distribution-list names from the invite, e.g. `sfeir.lux@`; never individual people), status (`draft` | `published`), sourceKind (`invite` | `transcript` | `manual`), rawSource (text — the pasted email/transcript, for provenance + future re-enrichment), createdAt/updatedAt. **Derived display state:** upcoming (date in future) vs completed — computed, not stored.
 - **Person** — id, displayName, normalizedName (lowercase, accents stripped — unique key for matching), email (nullable). No Google identity binding in MVP.
 - **Credit** — episodeId, personId, role (`presenter` | `co_presenter` | `organizer`).
 - **Topic** — id, name, slug; **EpisodeTopic** join.
 - **Artifact** — id, episodeId, kind (`slides` | `repo` | `recording` | `other`), url, label. **URLs only — no binary uploads anywhere in the MVP.** Transcripts/emails live in `Episode.rawSource`, not as files.
-- **EpisodeEmbedding** (stretch) — episodeId, embedding `vector(n)`; one embedding per episode over `title + synopsisFr + synopsisEn + takeaways + topics`.
+- **EpisodeEmbedding** (stretch) — episodeId, embedding `vector(768)`; one embedding per episode over `title + synopsisFr + synopsisEn + takeaways + topics`. Dimension is fixed at 768: both Vertex `gemini-embedding` models (via RAISE) and OpenAI `text-embedding-3-*` support an output-dimension parameter — configure whichever provider to emit 768. Switching embedding providers requires wiping and recomputing all embeddings (reseed).
 
 Deliberately absent (deferred or banned): `Club.members`, `Episode.attendees` (aggregate count maybe later; named attendees opt-in only, never extracted from transcripts), kudos, bookmarks, comments, ratings (banned), multi-part series links.
 
@@ -87,16 +88,35 @@ Migrations: `drizzle-kit push` during the build week; before demo, one baseline 
 
 ### 5.1 Invite / announcement-email path
 1. Input: pasted email text, or uploaded `.ics`.
-2. `.ics` → node-ical extracts DTSTART/DTEND/LOCATION/ORGANIZER deterministically.
-3. Prose (email body or SUMMARY/DESCRIPTION) → LLM → `{ club, episodeNumber, title, synopsisFr, synopsisEn, credits: [{name, role}], topics[], format }`.
+2. `.ics` → node-ical extracts DTSTART/DTEND/LOCATION/ORGANIZER deterministically. Pasted prose carries no date/location — the human enters them in the review screen.
+3. Prose (email body or SUMMARY/DESCRIPTION) → LLM → `{ club, episodeNumber, title, synopsisFr, synopsisEn, credits: [{name, role}], topics[], format, audienceLists[] }`. **Club resolution:** the extracted `club` string only pre-fills a review-screen club picker matched by name against existing clubs — **ingestion never creates a Club row.**
 4. Merge deterministic + LLM fields → draft Episode (status=draft, sourceKind=invite, rawSource=input).
 
-Ground truth for the extractor: the real Épisode 5 announcement (structure: greeting → format note → date header → presenter intro → "Au programme" block → participation instructions → club signature; expected output in the brief's appendix). The committed **golden-test fixture is a synthetic twin** of that email (same structure/tone/emojis, invented names); the real email runs through the pipeline only via RAISE/Vertex after the organizer's OK.
+The real Épisode 5 announcement is the stylistic reference (structure: greeting → format note → date header → presenter intro → "Au programme" block → participation instructions → club signature). The committed **golden-test fixture is a synthetic twin** of that email (same structure/tone/emojis, invented names — authored during implementation); the real email runs through the pipeline only via RAISE/Vertex after the organizer's OK. The authoritative expected output for the golden test (this schema, not the old brief appendix's):
+
+```json
+{
+  "club": "SFEIR LUX AI Club",
+  "episodeNumber": 5,
+  "title": "<synthetic-twin title>",
+  "synopsisFr": "<clean French synopsis>",
+  "synopsisEn": "<English translation>",
+  "credits": [
+    { "name": "<invented presenter>", "role": "presenter" },
+    { "name": "<invented organizer>", "role": "organizer" }
+  ],
+  "topics": ["<topic>", "..."],
+  "format": "midi",
+  "audienceLists": ["<list>@sfeir.com"]
+}
+```
+
+(The fixture pair `fixtures/invite-golden.txt` + `fixtures/invite-golden.expected.json` fills the placeholders with the invented values; no datetimes or locations appear — those are not LLM fields.)
 
 ### 5.2 Transcript path
 1. Input: pasted text or `.txt` upload (messy French, Gemini-notes quality).
 2. LLM → `{ title, synopsisFr, synopsisEn, keyTakeaways[], credits: [{name, role}], topics[] }`.
-3. Review screen offers **"attach to existing episode"** (dropdown, default = best title/date match) or "create new". Attaching fills empty fields only; no automatic entity-matching or field-merge logic in MVP.
+3. Review screen offers **"attach to existing episode"** (dropdown) or "create new". The dropdown pre-selects the episode with the highest title similarity to the extracted title (simple ILIKE/trigram token overlap; ties → most recent) — **this pre-selection is the only matching logic permitted in MVP.** Attaching fills empty fields only; no field-merge or diff logic.
 
 ### 5.3 Person resolution (demo-critical)
 Extracted names are strings; three cheap layers prevent the live demo from minting a duplicate colleague:
@@ -110,7 +130,7 @@ One screen, two panes: left = flat form (text inputs, credit rows with person pi
 ## 6. Search
 
 - **MVP:** keyword — ILIKE across title, synopsisFr, synopsisEn, takeaways, topic names; club/topic/person filters.
-- **Stretch (day 5+, only after the full demo arc works):** semantic — one embedding per episode computed at publish/seed time, brute-force `cosineDistance` in SQL. No chunking, no HNSW index, no hybrid ranking. Demo moment if built: a French query retrieving an English-synopsis episode (or vice versa). RAG "ask the archive" stays banned until Phase 3.
+- **Stretch (day 5+, only after the full demo arc works):** semantic — one embedding per episode computed at publish/seed time, brute-force `cosineDistance` in SQL. No chunking, no HNSW index, no hybrid ranking. **Privacy gate:** embeddings are computed only when the active provider is `raise`; on fallback (personal-key) providers, embeddings are computed only for episodes of `isFictional` clubs — real-club titles/synopses must never transit a personal-key embedding API. Demo moment if built: a French query retrieving an English-synopsis episode (or vice versa). RAG "ask the archive" stays banned until Phase 3.
 
 ## 7. Seed data & tests
 
@@ -120,8 +140,13 @@ Seed script (`npm run seed`): idempotent wipe-and-reload.
 - Seed persists raw inputs alongside outputs so the demo transcript is a known, rehearsed artifact.
 
 Tests (minimal, high-value):
-- **Golden test:** extractor reproduces the expected structured output from the synthetic-twin Épisode 5 email fixture (guards against prompt regressions all week).
+- **Golden test:** extractor reproduces `fixtures/invite-golden.expected.json` from `fixtures/invite-golden.txt` (the synthetic twin — guards against prompt regressions all week).
 - Unit tests for `.ics` parsing (timezone: Europe/Luxembourg, UTC+2 in summer) and `normalizedName`.
+
+**Blocked on user input (cannot be invented by an implementer):**
+- Real-club seed rows: the ~5 real AI Club episodes' titles, dates, presenter/organizer names — hand-typed by Charafeddine from his own inbox/calendar into `seed/real-ai-club.ts` (or a JSON the seed script reads).
+- `RAISE_BASE_URL` + `RAISE_API_KEY` once the platform team grants them; `CHAT_WEBHOOK_URL` once a space webhook exists.
+- The synthetic-twin fixture pair is **not** blocked — it uses invented names and is authored during implementation.
 
 ## 8. Data & privacy rules (v2 — tightened from the brief)
 
@@ -136,7 +161,7 @@ Tests (minimal, high-value):
 ## 9. Definition of done (demo, 23 July)
 
 1. `docker compose up` (db) + `npm run dev` + `npm run seed` → browsable archive at localhost: home, both clubs, episode/person/topic pages, keyword search.
-2. Paste the rehearsed messy French transcript → one click → structured bilingual draft in <60s → approve → published page + notifier card. A **cached replay path** exists for the rehearsed input (demo insurance if wifi/API dies); progress is streamed so the wait feels alive.
+2. Paste the rehearsed messy French transcript → one click → structured bilingual draft in <60s → approve → published page + notifier card. Demo insurance = the replay layer from §3.1 (fixture keyed by input hash, automatic fallback on error/timeout). Progress: stream partial object fields into the review form/preview as they arrive (AI SDK `streamObject`/`useObject`); if streaming destabilizes the demo path by feature-freeze (day 6), downgrade to staged status messages — never a frozen spinner.
 3. Keyword search answers "qu'est-ce qu'on a couvert sur X ?" convincingly; semantic search only if the stretch landed.
 4. Provider swap story = a one-line `.env` diff shown on a slide (not demoed live).
 5. Golden test green.
