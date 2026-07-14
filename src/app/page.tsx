@@ -3,6 +3,9 @@ import { ArrowRight, FilmSlate, CalendarDot } from '@phosphor-icons/react/dist/s
 import { getHomeData } from '@/lib/queries'
 import { EpisodeCard } from '@/components/ui'
 
+// always fresh (DB-backed, no params) — do not prerender at build time
+export const dynamic = 'force-dynamic'
+
 export default async function Home() {
   const { clubs, upcoming, latest } = await getHomeData()
   const totalEpisodes = clubs.reduce((n, c) => n + c.episodeCount, 0)

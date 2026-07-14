@@ -1,0 +1,5 @@
+node_modules
+.next
+.env
+seed/real-ai-club.json
+.git

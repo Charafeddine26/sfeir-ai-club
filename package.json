@@ -8,6 +8,7 @@
     "start": "next start",
     "test": "vitest run",
     "db:push": "drizzle-kit push",
+    "db:migrate": "drizzle-kit migrate",
     "seed": "tsx scripts/seed.ts",
     "golden": "tsx scripts/golden.ts",
     "gen-synthetic": "tsx scripts/gen-synthetic.ts"

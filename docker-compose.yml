@@ -10,5 +10,13 @@ services:
     volumes:
       - dbdata:/var/lib/postgresql/data
       - ./db-init:/docker-entrypoint-initdb.d
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/clubarchive
+      LLM_PROVIDER: ${LLM_PROVIDER:-replay}
+      APP_BASE_URL: http://localhost:3000
+    depends_on: [db]
 volumes:
   dbdata:
