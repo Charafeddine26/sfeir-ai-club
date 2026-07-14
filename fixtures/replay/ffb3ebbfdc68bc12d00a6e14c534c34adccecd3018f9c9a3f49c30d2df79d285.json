@@ -1,1 +1,29 @@
-{"club":"SFEIR LUX AI CLUB","episodeNumber":5,"title":"BrowserLink, LE protocole Web à suivre en 2026","synopsisFr":"Synopsis français de test suffisamment long pour ressembler à un vrai paragraphe descriptif du sujet présenté.","synopsisEn":"An English test synopsis long enough to look like a real descriptive paragraph about the presented topic.","credits":[{"name":"Maxime Delcourt","role":"presenter"},{"name":"Sacha Lemoine","role":"organizer"}],"topics":["BrowserLink","agents IA","standards Web","W3C","JavaScript"],"format":"midi","audienceLists":["club.ia@example.com","equipe.demo@example.com"]}
+{
+  "club": "SFEIR LUX AI CLUB",
+  "episodeNumber": 5,
+  "title": "BrowserLink, LE protocole Web à suivre en 2026",
+  "synopsisFr": "BrowserLink est une proposition de standard web, incubée depuis janvier 2026 par un groupe communautaire du W3C. Elle permet à une page web d'exposer ses fonctions JavaScript comme des outils utilisables par des agents IA. Contrairement aux protocoles classiques qui exigent un serveur backend, BrowserLink s'exécute côté client : la page elle-même devient le serveur.",
+  "synopsisEn": "BrowserLink is a proposed web standard, incubated since January 2026 by a W3C community group. It lets a web page expose its JavaScript functions as tools usable by AI agents. Unlike classic protocols that require a backend server, BrowserLink runs client-side in the browser: the page itself becomes the server.",
+  "credits": [
+    {
+      "name": "Maxime Delcourt",
+      "role": "presenter"
+    },
+    {
+      "name": "Sacha Lemoine",
+      "role": "organizer"
+    }
+  ],
+  "topics": [
+    "BrowserLink",
+    "agents IA",
+    "standards Web",
+    "W3C",
+    "JavaScript"
+  ],
+  "format": "midi",
+  "audienceLists": [
+    "club.ia@example.com",
+    "equipe.demo@example.com"
+  ]
+}

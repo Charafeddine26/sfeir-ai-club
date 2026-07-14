@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ------------------------------------------------------------------ *
+ * Club Archive design tokens
+ * Warm-stone neutrals + one locked orange accent. Light + dark.
+ * "IMDB for tech clubs" — a curated catalogue, not a CRUD admin.
+ * ------------------------------------------------------------------ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --bg: #fafaf9;            /* stone-50, faint warmth  */
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;     /* stone-100               */
+  --border: #e7e5e4;        /* stone-200               */
+  --border-strong: #d6d3d1; /* stone-300               */
+  --fg: #1c1917;            /* stone-900               */
+  --muted: #57534e;         /* stone-600               */
+  --faint: #a8a29e;         /* stone-400               */
+
+  --accent: #c2410c;         /* orange-700 — passes AA on white text */
+  --accent-hover: #9a3412;   /* orange-800              */
+  --accent-fg: #ffffff;
+  --accent-soft: #fff7ed;    /* orange-50               */
+  --accent-soft-border: #fed7aa; /* orange-200          */
+  --accent-text: #9a3412;    /* orange-800 for text on soft/white */
+
+  --ok: #15803d;             /* green-700               */
+  --ok-soft: #f0fdf4;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0c0a09;            /* stone-950               */
+    --surface: #1c1917;       /* stone-900               */
+    --surface-2: #292524;     /* stone-800               */
+    --border: #2a2320;
+    --border-strong: #44403c; /* stone-700               */
+    --fg: #fafaf9;
+    --muted: #a8a29e;         /* stone-400               */
+    --faint: #78716c;         /* stone-500               */
+
+    --accent: #f97316;         /* orange-500 — pairs with dark text */
+    --accent-hover: #fb923c;   /* orange-400              */
+    --accent-fg: #1c1917;
+    --accent-soft: rgba(249, 115, 22, 0.12);
+    --accent-soft-border: rgba(249, 115, 22, 0.28);
+    --accent-text: #fdba74;    /* orange-300              */
+
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.1);
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-border: var(--accent-soft-border);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------ *
+ * Shared component primitives (reused across ingest / review / browse)
+ * ------------------------------------------------------------------ */
+@layer components {
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent font-medium
+           text-accent-fg shadow-sm transition-all hover:bg-accent-hover
+           active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong
+           bg-surface font-medium text-fg transition-all hover:bg-surface-2
+           active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .text-input {
+    @apply w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-fg
+           shadow-sm outline-none transition-colors placeholder:text-faint
+           focus:border-accent focus:ring-2 focus:ring-accent/25;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-fg;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-accent-soft-border
+           bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-text;
+  }
+  .surface-card {
+    @apply rounded-xl border border-border bg-surface shadow-sm;
+  }
+  .eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.18em] text-faint;
+  }
 }
