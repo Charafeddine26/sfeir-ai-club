@@ -1,0 +1,153 @@
+# Club Archive — MVP Design Spec
+
+**Date:** 2026-07-14 · **Demo target:** Thursday 23 July 2026 (SFEIR LUX AI Club episode, slot to be confirmed with the organizer) · **Status:** approved by Charafeddine 2026-07-14
+
+> ⚠️ This document contains real colleague names. Share it only with company-approved tools (RAISE / Vertex in-tenant) or humans.
+
+## 1. Context and goal
+
+SFEIR runs weekly internal clubs (first target: SFEIR LUX AI Club). Each episode a host presents AI news, a project or concept, sometimes a hands-on atelier — on-site + Google Meet. That knowledge currently evaporates: recordings go unwatched, Gemini meeting notes are poor (especially in French), presenters get no durable credit, topics repeat.
+
+We are building an internal, self-updating archive ("IMDB for our clubs" — analogy used once in the pitch, never as the product name): a browsable web app of Clubs / Episodes / People / Topics, fed by an LLM enrichment pipeline that turns announcement emails / calendar invites and meeting transcripts into clean, structured, bilingual (FR + EN) episode pages. Every generated page is a draft until a human approves.
+
+The builder is an intern aiming to demo this at a club episode on ~23 July 2026. The demo arc **is** the product scope:
+
+> Browse a seeded, alive-looking archive → paste an announcement email or messy French transcript → structured bilingual draft appears in <60s → human reviews/approves → page publishes and a card fires to Google Chat.
+
+Nothing off that path is in the MVP.
+
+Original planning brief (superseded by this spec where they differ): `~/Downloads/club-archive-brief.md`. Six-agent critique + Google/GCP fact-check that shaped this spec: [`docs/plan-review-2026-07-14.json`](../../plan-review-2026-07-14.json).
+
+## 2. Decisions log
+
+| # | Decision | Choice | Rationale |
+|---|----------|--------|-----------|
+| D1 | Demo date | ~Thu 23 July 2026 (9 days) | Épisode 5 (16 July) already has a presenter; asking for its stage steals it. Attend the 16th as recon. |
+| D2 | Seed data | Real AI Club (metadata only, hand-typed) + one clearly-fictional second club | Recognition is the emotional payload of the demo; fictional club proves multi-club generality. |
+| D3 | LLM provider | RAISE-primary, personal-key fallback | RAISE (company LiteLLM gateway, `raise.sfeir.com`) routes to in-tenant Vertex in `europe-west1` — dissolves the privacy blocker and is the better career story. API keys are admin-gated (`/v2/api-keys` → 403), so a sanctioned key must be requested from the platform team; the fallback keeps the demo alive if it doesn't land. |
+| D4 | Stack | Next.js App Router + TS + Tailwind, Postgres + pgvector, Drizzle | Forks in the brief closed: Drizzle over Prisma (native pgvector: `vector()` columns, `cosineDistance`); Next.js full-stack over FastAPI+React (solo builder, one deployable). |
+| D5 | Adapters | Vercel AI SDK `generateObject` is the entire LLM adapter; IngestSource/AuthProvider interfaces deleted | Only the LLM seam is real. Ingestion is a plain `ingest(text, sourceMeta)` service function; the demo needs no real auth. |
+| D6 | Ratings | No star ratings on colleagues, ever. No rankings, leaderboards, or per-person activity stats | Social/HR landmine. Kudos/bookmarks also **deferred out of MVP** (empty counters read as a ghost town). |
+
+## 3. Architecture
+
+```
+┌─────────────────────────────── Next.js (App Router, TS) ───────────────────────────────┐
+│  Browse pages: Home · Club · Episode · Person · Topic · Search                          │
+│  Review screen: form (left) + live episode-page preview (right) → Approve = publish    │
+│  Ingest: paste / .txt / .ics upload → ingest(text, sourceMeta)                          │
+│           ├── .ics → node-ical (deterministic: dates, location, organizer)             │
+│           └── prose → LLM extraction (generateObject + zod strict schema)              │
+│  Services: llm.ts (provider by env) · notifier.ts (console | Chat webhook) · search.ts │
+└──────────────┬──────────────────────────────────────────────────────────────────────────┘
+               │ Drizzle
+        Postgres + pgvector (docker-compose)
+```
+
+- **Local dev:** `docker compose up` runs Postgres+pgvector only; the app runs `next dev`. The app's Dockerfile is a day-6 task (after feature freeze), not day 1.
+- **Prod design assumption (not provisioned during MVP week):** Cloud Run + Cloud SQL Postgres (pgvector confirmed supported). Design for it — stateless app, env-only config, `timestamptz`, no local-disk writes — but spend zero MVP days deploying.
+- **Config:** env vars only; no secrets in code. `.env.example` committed.
+
+### 3.1 LLM / embeddings adapter (`src/lib/llm.ts`)
+
+One provider-agnostic module using **Vercel AI SDK** `generateObject` (chat) + `embed` (embeddings), with zod schemas. Provider chosen by env:
+
+| `LLM_PROVIDER` | Transport | Data policy |
+|---|---|---|
+| `raise` (target) | OpenAI-compatible client, `RAISE_BASE_URL` + `RAISE_API_KEY` (bearer). RAISE is LiteLLM-backed; routes to in-tenant Vertex (e.g. `vertex_ai/claude-sonnet-4@20250514`, `vertex_location: europe-west1`) and Vertex embedding models. | Real company text and real names allowed (in-tenant, EU region). |
+| `openai` / `anthropic` (fallback) | Personal API key. | **Fabricated names and synthetic text only. No real personal data, ever.** |
+
+Rules:
+- All extraction calls use structured output (strict zod schema); the model never free-texts into the DB.
+- The LLM **never emits datetimes or locations from raw calendar data** — those come from node-ical. The LLM only sees prose (email body / SUMMARY / DESCRIPTION / transcript) and returns title, synopses, takeaways, credits, topics.
+- Do **not** build any client that replays the RAISE SSO session cookie. Sanctioned bearer key or nothing.
+- If Vertex is ever called directly (post-MVP), use an EU regional endpoint (`europe-west1`), never the global endpoint.
+
+### 3.2 Notifier (`src/lib/notifier.ts`)
+
+One function `notifyEpisodePublished(episode)`. Dev: console log of the card payload. Prod: HTTP POST of a cardsV2 card to a Google Chat incoming-webhook URL (`CHAT_WEBHOOK_URL`; no OAuth). Known constraints: webhook creation requires the org admin setting to be on; 1 QPS per space; the URL is a bearer secret (env only, never committed).
+
+## 4. Data model (Drizzle / Postgres)
+
+- **Club** — id, slug, name, tagline, description, scheduleNote (e.g. "weekly Tue/Thu, midi"), isFictional (bool, for the synthetic seed club).
+- **Episode** — id, clubId, episodeNumber, title, date (`timestamptz`, rendered in Europe/Luxembourg), format (e.g. "midi"), locationOnsite, locationRemote (Meet), synopsisFr, synopsisEn, keyTakeaways (string[]), status (`draft` | `published`), sourceKind (`invite` | `transcript` | `manual`), rawSource (text — the pasted email/transcript, for provenance + future re-enrichment), createdAt/updatedAt. **Derived display state:** upcoming (date in future) vs completed — computed, not stored.
+- **Person** — id, displayName, normalizedName (lowercase, accents stripped — unique key for matching), email (nullable). No Google identity binding in MVP.
+- **Credit** — episodeId, personId, role (`presenter` | `co_presenter` | `organizer`).
+- **Topic** — id, name, slug; **EpisodeTopic** join.
+- **Artifact** — id, episodeId, kind (`slides` | `repo` | `recording` | `other`), url, label. **URLs only — no binary uploads anywhere in the MVP.** Transcripts/emails live in `Episode.rawSource`, not as files.
+- **EpisodeEmbedding** (stretch) — episodeId, embedding `vector(n)`; one embedding per episode over `title + synopsisFr + synopsisEn + takeaways + topics`.
+
+Deliberately absent (deferred or banned): `Club.members`, `Episode.attendees` (aggregate count maybe later; named attendees opt-in only, never extracted from transcripts), kudos, bookmarks, comments, ratings (banned), multi-part series links.
+
+Migrations: `drizzle-kit push` during the build week; before demo, one baseline migration whose first statement is `CREATE EXTENSION IF NOT EXISTS vector`.
+
+## 5. Enrichment pipeline
+
+**Build order: invite parser first, transcript pipeline second.** Invites are the reliable extraction (near-zero hallucination, creates upcoming pages, enables compliant backfill); the messy-French transcript is the demo climax.
+
+### 5.1 Invite / announcement-email path
+1. Input: pasted email text, or uploaded `.ics`.
+2. `.ics` → node-ical extracts DTSTART/DTEND/LOCATION/ORGANIZER deterministically.
+3. Prose (email body or SUMMARY/DESCRIPTION) → LLM → `{ club, episodeNumber, title, synopsisFr, synopsisEn, credits: [{name, role}], topics[], format }`.
+4. Merge deterministic + LLM fields → draft Episode (status=draft, sourceKind=invite, rawSource=input).
+
+Ground truth for the extractor: the real Épisode 5 announcement (structure: greeting → format note → date header → presenter intro → "Au programme" block → participation instructions → club signature; expected output in the brief's appendix). The committed **golden-test fixture is a synthetic twin** of that email (same structure/tone/emojis, invented names); the real email runs through the pipeline only via RAISE/Vertex after the organizer's OK.
+
+### 5.2 Transcript path
+1. Input: pasted text or `.txt` upload (messy French, Gemini-notes quality).
+2. LLM → `{ title, synopsisFr, synopsisEn, keyTakeaways[], credits: [{name, role}], topics[] }`.
+3. Review screen offers **"attach to existing episode"** (dropdown, default = best title/date match) or "create new". Attaching fills empty fields only; no automatic entity-matching or field-merge logic in MVP.
+
+### 5.3 Person resolution (demo-critical)
+Extracted names are strings; three cheap layers prevent the live demo from minting a duplicate colleague:
+1. The extraction prompt includes the roster of known People and asks the model to match against it.
+2. Fallback: upsert by `normalizedName`.
+3. The review screen renders every credit as a **person picker** pre-filled with the best match (existing people + "create new").
+
+### 5.4 Review screen
+One screen, two panes: left = flat form (text inputs, credit rows with person picker, topic chips, artifact URL rows); right = live rendered episode-page preview. **Approve** sets status=published and fires the notifier. No rich text, no diff view, no versioning.
+
+## 6. Search
+
+- **MVP:** keyword — ILIKE across title, synopsisFr, synopsisEn, takeaways, topic names; club/topic/person filters.
+- **Stretch (day 5+, only after the full demo arc works):** semantic — one embedding per episode computed at publish/seed time, brute-force `cosineDistance` in SQL. No chunking, no HNSW index, no hybrid ranking. Demo moment if built: a French query retrieving an English-synopsis episode (or vice versa). RAG "ask the archive" stays banned until Phase 3.
+
+## 7. Seed data & tests
+
+Seed script (`npm run seed`): idempotent wipe-and-reload.
+- **Real club:** SFEIR LUX AI Club ("Stay Local. Stay Tech. Stay SFEIR.") with its ~5 real episodes — titles, dates, presenter/organizer credits **hand-typed from the intern's own inbox/calendar; real metadata never transits any LLM or embedding call on the fallback provider**. Includes Épisode 5 (WebMCP, 16 July, presenter Nicolas Frizzarin, organizer Guillaume Homberg) and the intern's own demo session as an *upcoming* page ("this session is already in the archive" beat).
+- **Fictional club:** 6–8 episodes, clearly invented names/topics, generated messy-French synthetic transcripts (LLM-generated, committed as fixtures so seeding doesn't require live LLM calls).
+- Seed persists raw inputs alongside outputs so the demo transcript is a known, rehearsed artifact.
+
+Tests (minimal, high-value):
+- **Golden test:** extractor reproduces the expected structured output from the synthetic-twin Épisode 5 email fixture (guards against prompt regressions all week).
+- Unit tests for `.ics` parsing (timezone: Europe/Luxembourg, UTC+2 in summer) and `normalizedName`.
+
+## 8. Data & privacy rules (v2 — tightened from the brief)
+
+1. No real company transcripts, recordings, or meeting content to any provider except RAISE/Vertex in-tenant — and even that only after the organizer's green light.
+2. **No real personal data (names, emails, distribution lists, colleague-written text) through any non-RAISE/non-Vertex LLM or embedding provider. Dev on personal keys uses fabricated names exclusively.**
+3. Real *metadata* hand-typed into the local DB is acceptable (it does not transit an LLM on the fallback path).
+4. Everything LLM-generated is a draft until a human approves.
+5. Purpose statement (goes in README): this archive credits voluntary contributions and shares knowledge; it is **not** an evaluation or monitoring tool. No rankings, leaderboards, or per-person statistics. Any named person can have their data corrected or removed on request (deletion cascades to embeddings/artifacts). Attendees are never listed by name; only audience distribution-list names (e.g. `sfeir.lux@`) are stored.
+6. Phrase discipline: "requires no additional OAuth scopes" (never "permission-free"); "self-updating content" (never "self-maintaining").
+7. Before any real-data production use: organizer blessing obtained, club informed the archive exists, DPO consult noted as a company-side step.
+
+## 9. Definition of done (demo, 23 July)
+
+1. `docker compose up` (db) + `npm run dev` + `npm run seed` → browsable archive at localhost: home, both clubs, episode/person/topic pages, keyword search.
+2. Paste the rehearsed messy French transcript → one click → structured bilingual draft in <60s → approve → published page + notifier card. A **cached replay path** exists for the rehearsed input (demo insurance if wifi/API dies); progress is streamed so the wait feels alive.
+3. Keyword search answers "qu'est-ce qu'on a couvert sur X ?" convincingly; semantic search only if the stretch landed.
+4. Provider swap story = a one-line `.env` diff shown on a slide (not demoed live).
+5. Golden test green.
+
+## 10. Critical path outside the code (this week, before 16 July)
+
+1. **Manager, 10 min:** demo date, how the project maps to evaluation, invite them to the episode.
+2. **Guillaume Homberg (organizer), 20 min:** recruit as first customer (Phase 2 drafts his announcement emails), confirm the 23 July slot, get blessing for (a) real-metadata seeding, (b) running the real Épisode 5 email through RAISE/Vertex.
+3. **RAISE platform team:** request an API key / confirm sanctioned programmatic use (keys are admin-gated). If no key by ~19 July, the demo runs on the fallback provider with synthetic-only LLM inputs — zero code change.
+4. Attend the 16 July episode as recon; prepared answers ready for *"qui va maintenir ça ?"* (self-updating content ≠ self-maintained software; runbook + handover are internship deliverables; "available from September") and the GDPR question (internal-only, directory-grade data, no ratings, opt-out on request, in-tenant processing).
+
+## 11. Explicitly out of scope (MVP)
+
+Transcript↔episode auto-merge · PDF/audio ingestion · binary uploads/GCS · attendees · kudos/bookmarks/comments · real auth (Google OIDC is Phase 2; MVP has no login) · Drive folder watch · Meet REST API pickup (note: Gemini smart notes ARE now API-accessible via `conferenceRecords.smartNotes` — Phase 2 opportunity) · newsletter digest (top of Phase 2 — it is the readership engine) · episode proposals/sign-ups · quizzes · RAG Q&A · Cloud Run/Cloud SQL provisioning · app Dockerfile before day 6.
