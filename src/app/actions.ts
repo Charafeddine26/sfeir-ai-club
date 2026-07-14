@@ -2,12 +2,13 @@
 
 import { redirect } from 'next/navigation'
 import { eq, sql } from 'drizzle-orm'
-import { ingest } from '@/lib/ingest'
+import { ingest, persistDraft } from '@/lib/ingest'
 import { db } from '@/db'
 import { episodes, people, credits, topics, episodeTopics, artifacts } from '@/db/schema'
 import { normalizeName } from '@/lib/people'
 import { slugify } from '@/lib/format'
 import { notifyEpisodePublished } from '@/lib/notifier'
+import { inviteExtraction, transcriptExtraction } from '@/lib/schemas'
 
 export async function ingestAction(formData: FormData): Promise<void> {
   const kind = formData.get('kind') === 'transcript' ? 'transcript' as const : 'invite' as const
@@ -24,6 +25,19 @@ export async function ingestAction(formData: FormData): Promise<void> {
   if (!bodyText.trim() && !icsRaw) throw new Error('Aucun contenu fourni')
 
   const id = await ingest({ kind, text: bodyText, icsRaw })
+  redirect(`/review/${id}`)
+}
+
+/** Persist a client-streamed extraction as a draft (Task 14 streaming path). */
+export async function persistDraftAction(
+  kind: 'invite' | 'transcript',
+  text: string,
+  icsRaw: string | undefined,
+  extractionJson: string,
+): Promise<void> {
+  const schema = kind === 'invite' ? inviteExtraction : transcriptExtraction
+  const extraction = schema.parse(JSON.parse(extractionJson))
+  const id = await persistDraft({ kind, text, icsRaw }, extraction)
   redirect(`/review/${id}`)
 }
 
