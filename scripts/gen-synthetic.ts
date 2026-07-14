@@ -42,7 +42,7 @@ async function main() {
     const date = new Date(base.getTime() - (stub.episodes.length - e.episodeNumber) * 7 * 24 * 3600 * 1000)
     episodes.push({
       episodeNumber: e.episodeNumber, title: e.title, dateIso: date.toISOString(), format: 'midi',
-      locationOnsite: 'Luxembourg — Salle Atelier (3e étage)', locationRemote: 'Google Meet',
+      locationOnsite: 'Luxembourg · Salle Atelier (3e étage)', locationRemote: 'Google Meet',
       synopsisFr: full.synopsisFr, synopsisEn: full.synopsisEn, keyTakeaways: full.keyTakeaways,
       credits: [{ name: e.presenter, role: 'presenter' }, { name: e.organizer, role: 'organizer' }],
       topics: e.topics, transcript: full.transcript, status: 'published',
@@ -50,7 +50,7 @@ async function main() {
   }
   mkdirSync('seed/fictional', { recursive: true })
   writeFileSync('seed/fictional/club.json', JSON.stringify({
-    club: { slug: 'club-cloud-craft', name: stub.club.name, tagline: stub.club.tagline, description: stub.club.description, scheduleNote: 'Hebdomadaire — jeudi midi', isFictional: true },
+    club: { slug: 'club-cloud-craft', name: stub.club.name, tagline: stub.club.tagline, description: stub.club.description, scheduleNote: 'Hebdomadaire, jeudi midi', isFictional: true },
     episodes,
   }, null, 2))
   console.log('wrote seed/fictional/club.json')
