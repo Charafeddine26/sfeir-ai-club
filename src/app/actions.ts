@@ -7,6 +7,7 @@ import { db } from '@/db'
 import { episodes, people, credits, topics, episodeTopics, artifacts } from '@/db/schema'
 import { normalizeName } from '@/lib/people'
 import { slugify } from '@/lib/format'
+import { notifyEpisodePublished } from '@/lib/notifier'
 
 export async function ingestAction(formData: FormData): Promise<void> {
   const kind = formData.get('kind') === 'transcript' ? 'transcript' as const : 'invite' as const
@@ -83,7 +84,7 @@ export async function applyApprove(p: ApprovePayload): Promise<void> {
   await db.delete(artifacts).where(eq(artifacts.episodeId, p.episodeId))
   if (p.artifacts.length) await db.insert(artifacts).values(p.artifacts.map((a) => ({ ...a, episodeId: p.episodeId })))
 
-  // TASK-10 WIRES NOTIFIER HERE: await notifyEpisodePublished(p.episodeId)
+  await notifyEpisodePublished(p.episodeId)
 }
 
 export async function approveAction(payloadJson: string): Promise<void> {
