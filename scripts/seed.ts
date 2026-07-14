@@ -4,6 +4,7 @@ import { db } from '../src/db'
 import { clubs, people, episodes, credits, topics, episodeTopics, artifacts, episodeEmbeddings } from '../src/db/schema'
 import { normalizeName } from '../src/lib/people'
 import { slugify } from '../src/lib/format'
+import { embedEpisode } from '../src/lib/embeddings'
 
 type SeedFile = {
   club: { slug: string; name: string; tagline?: string; description?: string; scheduleNote?: string; isFictional: boolean }
@@ -53,6 +54,8 @@ async function loadFile(path: string) {
     for (const a of e.artifacts ?? []) {
       await db.insert(artifacts).values({ episodeId: ep.id, kind: a.kind, url: a.url, label: a.label ?? null })
     }
+    // semantic index (stretch): gate silently skips real-club rows on fallback providers
+    try { await embedEpisode(ep.id) } catch (err) { console.error(`[embed] ${e.title}:`, err) }
   }
   console.log(`seeded ${data.club.name} (${data.episodes.length} episodes)`)
 }

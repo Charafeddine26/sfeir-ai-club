@@ -8,6 +8,7 @@ import { episodes, people, credits, topics, episodeTopics, artifacts } from '@/d
 import { normalizeName } from '@/lib/people'
 import { slugify } from '@/lib/format'
 import { notifyEpisodePublished } from '@/lib/notifier'
+import { embedEpisode } from '@/lib/embeddings'
 import { inviteExtraction, transcriptExtraction } from '@/lib/schemas'
 
 export async function ingestAction(formData: FormData): Promise<void> {
@@ -99,6 +100,8 @@ export async function applyApprove(p: ApprovePayload): Promise<void> {
   if (p.artifacts.length) await db.insert(artifacts).values(p.artifacts.map((a) => ({ ...a, episodeId: p.episodeId })))
 
   await notifyEpisodePublished(p.episodeId)
+  // semantic index (stretch): privacy-gated, best-effort — never block publishing
+  try { await embedEpisode(p.episodeId) } catch (e) { console.error('[embed] failed (publish ok):', e) }
 }
 
 export async function approveAction(payloadJson: string): Promise<void> {

@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr'
+import { MagnifyingGlass, Sparkle } from '@phosphor-icons/react/dist/ssr'
 import { searchEpisodes } from '@/lib/search'
+import { semanticSearch } from '@/lib/embeddings'
 import { formatDateShort } from '@/lib/format'
 
 export default async function SearchPage({
@@ -11,6 +12,11 @@ export default async function SearchPage({
   const { q = '' } = await searchParams
   const query = q.trim()
   const results = query ? await searchEpisodes(query) : []
+  // semantic results (stretch): empty unless an embedding provider is active
+  const keywordIds = new Set(results.map((r) => r.id))
+  const semantic = query
+    ? (await semanticSearch(query)).filter((s) => !keywordIds.has(s.id))
+    : []
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-12">
@@ -67,6 +73,29 @@ export default async function SearchPage({
           </>
         )}
       </section>
+
+      {semantic.length > 0 && (
+        <section className="mt-10 border-t border-border pt-8">
+          <p className="mb-4 inline-flex items-center gap-1.5 eyebrow">
+            <Sparkle weight="fill" className="size-3.5 text-accent" />
+            Proche du sens
+          </p>
+          <ul className="divide-y divide-border">
+            {semantic.map((r) => (
+              <li key={r.id}>
+                <Link href={`/episodes/${r.id}`} className="group flex items-baseline justify-between gap-4 py-3">
+                  <span className="font-display font-semibold tracking-tight text-fg group-hover:text-accent-text">
+                    {r.title}
+                  </span>
+                  <span className="shrink-0 font-mono text-xs text-faint">
+                    {(1 - r.distance).toFixed(2)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   )
 }
