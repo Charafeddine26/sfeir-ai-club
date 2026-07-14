@@ -1,0 +1,28 @@
+Salut à tous,
+
+Pour ce cinquième rendez-vous, on passe au format midi 🥪 ! Prenez votre repas,
+installez-vous confortablement, et venez découvrir un sujet ultra-concret né du terrain.
+
+📅 Le rendez-vous : Jeudi 23 Juillet (12h00 - 13h00)
+
+Pour cette session, on vous propose une présentation de Maxime Delcourt autour de
+BrowserLink, LE protocole Web à suivre en 2026.
+
+🛠 Au programme :
+BrowserLink est une proposition de standard web, incubée depuis janvier 2026 par un
+groupe communautaire du W3C, qui permet à une page web d'exposer ses fonctions
+JavaScript comme des outils utilisables par des agents IA. Contrairement aux
+protocoles classiques qui exigent un serveur backend, BrowserLink s'exécute côté
+client dans le navigateur : la page elle-même devient le serveur.
+
+🔥 Comment participer ?
+L'invitation de calendrier arrive dans vos boîtes. Acceptez-la simplement pour
+confirmer votre présence et bloquer votre pause déj tech ! 🥪
+
+On se voit le jeudi 23 juillet ! 😉
+
+L'équipe SFEIR LUX AI CLUB
+Stay Local. Stay Tech. Stay SFEIR.
+
+Organisateur : Sacha Lemoine
+Invités : club.ia@example.com, equipe.demo@example.com

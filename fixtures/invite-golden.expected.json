@@ -1,0 +1,14 @@
+{
+  "club": "SFEIR LUX AI CLUB",
+  "episodeNumber": 5,
+  "title": "BrowserLink, LE protocole Web à suivre en 2026",
+  "synopsisFr": "<non-empty French, checked loosely>",
+  "synopsisEn": "<non-empty English, checked loosely>",
+  "credits": [
+    { "name": "Maxime Delcourt", "role": "presenter" },
+    { "name": "Sacha Lemoine", "role": "organizer" }
+  ],
+  "topics": ["BrowserLink", "agents IA", "standards Web", "W3C", "JavaScript"],
+  "format": "midi",
+  "audienceLists": ["club.ia@example.com", "equipe.demo@example.com"]
+}
