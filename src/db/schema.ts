@@ -37,6 +37,9 @@ export const episodes = pgTable('episodes', {
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   sourceKind: text('source_kind', { enum: ['invite', 'transcript', 'manual'] }).notNull().default('manual'),
   rawSource: text('raw_source'),
+  // transcript attached later to an announced/manual episode (spec 2026-07-15 Part 1);
+  // rawSource + sourceKind keep describing how the episode was BORN
+  rawTranscript: text('raw_transcript'),
   draftCredits: jsonb('draft_credits').$type<DraftCredit[]>().notNull().default([]),
   draftTopics: text('draft_topics').array().notNull().default([]),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

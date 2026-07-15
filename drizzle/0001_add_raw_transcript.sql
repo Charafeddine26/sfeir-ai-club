@@ -1,0 +1,1 @@
+ALTER TABLE "episodes" ADD COLUMN "raw_transcript" text;
