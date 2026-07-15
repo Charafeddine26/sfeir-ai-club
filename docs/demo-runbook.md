@@ -66,14 +66,17 @@ Pré-vol — cocher **dans l'ordre**, tout doit être vert :
    fiche IMDB : intervenants crédités, synopsis FR/EN, points clés, sujets). Viser la
    page d'un présentateur présent dans la salle (idéalement Nicolas / WebMCP). Montrer
    la page de *votre* session à venir : « cette session est déjà dans l'archive ».
-2. **Coller la transcription (1 min).** `/ingest` → onglet **Transcription** → coller
-   la transcription (rehearsée) de la session que la salle vient de vivre.
+2. **Coller la transcription (1 min).** Depuis la page de l'épisode 7 (« À venir »)
+   → **« Ajouter la transcription »** → bannière « Rattachement à : Épisode 7 » →
+   coller la transcription (rehearsée) de la session que la salle vient de vivre.
+   *(Le beat : la page plantée au segment 3 va se remplir sous leurs yeux.)*
 3. **Le brouillon se remplit (<60s).** Cliquer **Générer** → l'aperçu se remplit
    (titre, synopsis FR puis EN, points clés, crédits, sujets). *(Sur RAISE : streaming
    champ par champ. Sinon : messages d'étape, jamais un spinner figé.)*
-4. **Réviser & publier (1–2 min).** **Ouvrir la révision** → vérifier le person picker
-   (le présentateur est pré-matché, un nouveau nom propose « créer »), choisir le club,
-   entrer la date → **Publier**.
+4. **Réviser & publier (1–2 min).** **Ouvrir la révision** →
+   (club, numéro et date déjà pré-remplis — l'épisode existait), vérifier le person
+   picker (le présentateur est pré-matché, un nouveau nom propose « créer ») →
+   **Publier**.
 5. **La carte tombe (30s).** Basculer sur l'espace Google Chat → la carte de l'épisode
    est arrivée (titre, présentateur, lien).
 6. **Recherche (1 min).** `/search` → « qu'est-ce qu'on a couvert sur X ? » → résultats.
