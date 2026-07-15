@@ -1,6 +1,13 @@
 const shared = (rosterNames: string[]) => `
 Tu travailles pour une archive interne des clubs techniques de l'entreprise.
-Langue source : français (parfois désordonné). Réponds via le schéma JSON strict fourni.
+Langue source : français (parfois désordonné).
+
+FORMAT DE SORTIE (impératif) :
+- Réponds UNIQUEMENT avec un objet JSON brut conforme au schéma fourni.
+- Aucun texte avant ou après. Aucune phrase d'introduction ou de conclusion.
+- N'utilise JAMAIS de balises de code markdown (pas de \`\`\`json, pas de \`\`\`).
+- Le tout premier caractère de ta réponse doit être { et le dernier }.
+
 Règles :
 - N'invente RIEN. Champ inconnu → null ou tableau vide.
 - N'extrais JAMAIS de dates, heures ou lieux (gérés hors LLM).

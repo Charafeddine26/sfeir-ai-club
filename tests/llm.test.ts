@@ -2,10 +2,25 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { extractObject, inputHash } from '@/lib/llm'
+import { extractObject, inputHash, coerceJson } from '@/lib/llm'
 
 const schema = z.object({ title: z.string() })
 const REPLAY_DIR = path.join(process.cwd(), 'fixtures', 'replay')
+
+describe('coerceJson', () => {
+  it('parses raw JSON', () => {
+    expect(coerceJson('{"a":1}')).toEqual({ a: 1 })
+  })
+  it('strips a ```json markdown fence', () => {
+    expect(coerceJson('```json\n{"a":1}\n```')).toEqual({ a: 1 })
+  })
+  it('extracts the outermost object from surrounding prose', () => {
+    expect(coerceJson('Voici le résultat : {"a":1} — voilà.')).toEqual({ a: 1 })
+  })
+  it('throws on text with no JSON object', () => {
+    expect(() => coerceJson('pas de json ici')).toThrow()
+  })
+})
 
 describe('extractObject in replay mode', () => {
   beforeEach(() => {

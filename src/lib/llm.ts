@@ -1,11 +1,11 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createAnthropic } from '@ai-sdk/anthropic'
-import { generateObject } from 'ai'
+import { generateObject, generateText } from 'ai'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 const REPLAY_DIR = path.join(process.cwd(), 'fixtures', 'replay')
 
@@ -48,6 +48,57 @@ export function chatModel() {
   return null // 'replay'
 }
 
+type LiveModel = NonNullable<ReturnType<typeof chatModel>>
+
+// Pull a JSON object out of possibly-chatty model text: strip a ```json fence if
+// present, else take the outermost {...}. Exported for unit testing.
+export function coerceJson(text: string): unknown {
+  let t = text.trim()
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fence) t = fence[1].trim()
+  const start = t.indexOf('{')
+  const end = t.lastIndexOf('}')
+  if (start !== -1 && end > start) t = t.slice(start, end + 1)
+  return JSON.parse(t)
+}
+
+async function extractLive<T>(
+  model: LiveModel,
+  opts: { schema: z.ZodType<T>; system: string; input: string },
+): Promise<T> {
+  // openai/anthropic support native structured output — use it, it's most reliable.
+  if ((process.env.LLM_PROVIDER ?? 'replay') !== 'raise') {
+    const { object } = await generateObject({
+      model,
+      schema: opts.schema,
+      system: opts.system,
+      prompt: opts.input,
+      abortSignal: AbortSignal.timeout(45_000),
+    })
+    return object
+  }
+  // The RAISE proxy has no structured-output support and its assistants ramble when
+  // fed generateObject's verbose schema injection (AI_NoObjectGeneratedError ~half the
+  // time). generateText + coercion + one retry is empirically reliable (8/8 measured).
+  const jsonSchema = JSON.stringify(z.toJSONSchema(opts.schema))
+  const system = `${opts.system}\n\nSCHÉMA JSON à respecter exactement :\n${jsonSchema}\n\nRappel : réponds UNIQUEMENT avec l'objet JSON brut conforme au schéma, rien d'autre.`
+  let lastErr: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { text } = await generateText({
+      model,
+      system,
+      prompt: opts.input,
+      abortSignal: AbortSignal.timeout(45_000),
+    })
+    try {
+      return opts.schema.parse(coerceJson(text))
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr
+}
+
 export async function extractObject<T>(opts: {
   schema: z.ZodType<T>
   system: string
@@ -65,13 +116,7 @@ export async function extractObject<T>(opts: {
   }
 
   try {
-    const { object } = await generateObject({
-      model,
-      schema: opts.schema,
-      system: opts.system,
-      prompt: opts.input,
-      abortSignal: AbortSignal.timeout(45_000),
-    })
+    const object = await extractLive(model, opts)
     writeReplay(hash, object) // auto-record: every live success becomes demo insurance
     return object
   } catch (err) {
