@@ -17,7 +17,7 @@
 - **No binary uploads anywhere.** Transcripts/emails are text columns; artifacts are URLs only.
 - **Frontend design:** every UI task has an explicit "invoke the **taste** skill" step — the plan provides functional structure only; layout/typography/visual design decisions belong to the taste skill pass. UI copy is French (audience: SFEIR Luxembourg). Dates render in `Europe/Luxembourg`.
 - **Structured output only:** every LLM call goes through `extractObject` with a strict zod schema. No free-text into the DB.
-- **Env:** all config via env vars; `.env` git-ignored; `.env.example` committed. `LLM_PROVIDER=raise|raise-session|openai|anthropic|replay` (default `replay`). `raise` = bearer key against `https://raise.sfeir.com/openai/v1` (preferred). `raise-session` = SSO-cookie replay against the bespoke `/v2` LangGraph API (permitted fallback per spec §3.1; brittle, cookie expires, no native structured output — build only if the bearer key can't be obtained).
+- **Env:** all config via env vars; `.env` git-ignored; `.env.example` committed. `LLM_PROVIDER=raise|openai|anthropic|replay` (default `replay`). `raise` = OpenAI-compatible calls to the **RAISE-LLM-CLIENT** proxy sidecar (`RAISE_BASE_URL=http://127.0.0.1:8787/v1`), which owns all RAISE session/`/v2` handling. The archive never hand-rolls cookie replay (the old `raise-session` branch is obsolete — the proxy replaces it). See spec §3.1.
 - **DB:** local Postgres in Docker on port **5433** (`postgres://postgres:postgres@localhost:5433/clubarchive`), image `pgvector/pgvector:pg17`. The app itself runs `next dev` — do NOT containerize the app before Task 16.
 - **TDD:** for every lib task, write the failing test first, watch it fail, implement, watch it pass, commit. Tests run with `npx vitest run` against the local DB (integration tests truncate tables — re-run `npm run seed` afterwards).
 - **Commits:** conventional messages (`feat:`, `test:`, `chore:`), one commit per green step-cycle minimum.
@@ -171,14 +171,12 @@ process.env.LLM_PROVIDER ??= 'replay'
 `.env.example`:
 ```bash
 DATABASE_URL=postgres://postgres:postgres@localhost:5433/clubarchive
-# raise | raise-session | openai | anthropic | replay (replay = fixtures only, no network)
+# raise | openai | anthropic | replay (replay = fixtures only, no network)
 LLM_PROVIDER=replay
-# raise (preferred): admin-issued bearer key against the OpenAI-compatible endpoint
-RAISE_BASE_URL=https://raise.sfeir.com/openai/v1
-RAISE_API_KEY=
-RAISE_MODEL=
-# raise-session (fallback): SSO cookie replay — personal, expiring secret, never commit
-RAISE_SESSION_COOKIE=
+# raise: OpenAI-compatible calls to the RAISE-LLM-CLIENT proxy sidecar (run it separately)
+RAISE_BASE_URL=http://127.0.0.1:8787/v1
+RAISE_API_KEY=unused
+RAISE_MODEL=RAISE
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4.1-mini
 ANTHROPIC_API_KEY=
@@ -750,14 +748,13 @@ export async function extractObject<T>(opts: {
 
 Run: `npx vitest run tests/llm.test.ts` — Expected: 3 PASS.
 
-- [ ] **Step 5: (BUILD ONLY IF the bearer key can't be obtained) `raise-session` mode**
+- [ ] **Step 5: RAISE via the proxy sidecar (no archive-side cookie code)**
 
-Default to skipping this — the `raise` bearer path above and the personal-key fallback cover the demo. Build this only if the admin-issued key hasn't arrived and you've confirmed with the RAISE platform team that programmatic session use is acceptable (spec §3.1). It cannot reuse `createOpenAICompatible` (the cookie returns 401 on `/openai/v1/*`); it must target RAISE's bespoke `/v2` LangGraph chat endpoint, which is **not** OpenAI-compatible and has **no assumed structured-output support**. Approach:
-  1. Discover the real endpoint: with the RAISE tab open and DevTools Network recording, send one message in the UI and capture the POST (URL, request body shape, streaming format). Do not guess — the obvious paths (`/v2/chat`, `/v2/conversations`, `/v2/messages`) all 404.
-  2. Add a `raise-session` branch inside `extractObject` (not `liveModel`, since there's no AI SDK model object): build a prompt that appends "réponds UNIQUEMENT en JSON valide conforme à ce schéma: <zodToJsonSchema(schema)>", POST it with header `Cookie: ${process.env.RAISE_SESSION_COOKIE}`, read the streamed/aggregated text, extract the JSON block, `schema.parse` it, and retry once on parse failure with the parser error appended.
-  3. Same replay recording/fallback as the other providers (write `fixtures/replay/<hash>.json` on success).
-  4. Test only the JSON-extraction+validate+retry helper as a pure function against canned model text; never hit the live endpoint in a unit test.
-  Keep `LLM_PROVIDER=replay` as the actual demo insurance regardless of whether this exists.
+There is no `raise-session` branch to build — the **RAISE-LLM-CLIENT** proxy (repo `../RAISE-LLM-CLIENT`) owns all session/`/v2`/SSE handling and exposes an OpenAI-compatible API, so the `raise` branch above (`createOpenAICompatible`) already covers it. To use RAISE:
+  1. In `../RAISE-LLM-CLIENT`: `npm install && npx playwright install chromium`, then `HEADLESS=false npm run dev` once and log into Google/RAISE in the window (session persists in `./browser-profile`; later runs re-auth silently).
+  2. In the archive `.env`: `LLM_PROVIDER=raise`, `RAISE_BASE_URL=http://127.0.0.1:8787/v1`, `RAISE_API_KEY=unused` (or match the proxy's `PROXY_API_KEY`), `RAISE_MODEL=RAISE` (or a dedicated low-temp extractor assistant — list via `GET /v1/models`).
+  3. **Verify structured output through the proxy**: `LLM_PROVIDER=raise npm run golden`. The proxy ignores `response_format`, so `generateObject` relies on JSON-prompt mode. If the golden fails on JSON parsing (markdown fences / preamble), harden the `raise` path in `extractObject`: `generateText` + coerce (strip ```fences, take the outermost `{...}`) + `schema.parse` + one repair retry feeding the error back. Only add this if the golden actually fails — don't pre-build it.
+  Replay + personal-key fallback remain the demo insurance regardless (this working branch keeps them; see the `no-safety-nets` branch for the variant that removes them).
 
 - [ ] **Step 6: Commit**
 
