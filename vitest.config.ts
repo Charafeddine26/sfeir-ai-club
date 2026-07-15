@@ -4,6 +4,7 @@ import path from 'node:path'
 export default defineConfig({
   test: {
     environment: 'node',
+    globalSetup: ['./tests/global-setup.ts'],
     setupFiles: ['./tests/setup.ts'],
     fileParallelism: false, // integration tests share one DB
     passWithNoTests: true,

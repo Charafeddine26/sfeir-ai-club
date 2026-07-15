@@ -48,6 +48,16 @@ export function chatModel() {
   return null // 'replay'
 }
 
+/**
+ * Whether the active provider supports reliable structured streaming (streamObject).
+ * Only openai/anthropic do. The RAISE proxy has no structured-output support, so it must
+ * go through extractObject (generateText + coerceJson + retry) instead — see extractLive.
+ */
+export function supportsStructuredStreaming(): boolean {
+  const provider = process.env.LLM_PROVIDER ?? 'replay'
+  return provider === 'openai' || provider === 'anthropic'
+}
+
 type LiveModel = NonNullable<ReturnType<typeof chatModel>>
 
 // Pull a JSON object out of possibly-chatty model text: strip a ```json fence if

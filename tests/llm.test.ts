@@ -2,9 +2,23 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { extractObject, inputHash, coerceJson } from '@/lib/llm'
+import { extractObject, inputHash, coerceJson, supportsStructuredStreaming } from '@/lib/llm'
 
 const schema = z.object({ title: z.string() })
+
+describe('supportsStructuredStreaming', () => {
+  // Regression: the RAISE proxy has no structured-output support, so /api/extract must
+  // NOT take the streamObject path for it (that path skips coerceJson/retry and yields
+  // un-coerced field names like participants/tags → schema.parse 500). Only providers
+  // with native structured output may stream.
+  it('is true only for openai and anthropic', () => {
+    vi.stubEnv('LLM_PROVIDER', 'openai'); expect(supportsStructuredStreaming()).toBe(true)
+    vi.stubEnv('LLM_PROVIDER', 'anthropic'); expect(supportsStructuredStreaming()).toBe(true)
+    vi.stubEnv('LLM_PROVIDER', 'raise'); expect(supportsStructuredStreaming()).toBe(false)
+    vi.stubEnv('LLM_PROVIDER', 'replay'); expect(supportsStructuredStreaming()).toBe(false)
+    vi.unstubAllEnvs()
+  })
+})
 const REPLAY_DIR = path.join(process.cwd(), 'fixtures', 'replay')
 
 describe('coerceJson', () => {
