@@ -1,7 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { clubs, people, episodes, type DraftCredit } from '@/db/schema'
+import { clubs, people, episodes, credits, topics, episodeTopics, type DraftCredit } from '@/db/schema'
 import { extractInvite, extractTranscript } from './extract'
 import { parseIcs } from './ics'
+import { unionCredits, unionTopics } from './merge'
 import { bestPersonMatch, normalizeName } from './people'
 import type { InviteExtraction, TranscriptExtraction } from './schemas'
 
@@ -24,11 +26,69 @@ async function extractForInput(input: IngestInput): Promise<InviteExtraction | T
   return input.kind === 'invite' ? extractInvite(prose, names) : extractTranscript(prose, names)
 }
 
+/** Merge a transcript extraction into an existing episode (spec 2026-07-15 Part 1).
+ *  Facts (date/club/number/format/locations/audience) are never touched; prose is
+ *  overwritten — "what was covered" beats "what will be covered"; people/topics union. */
+async function mergeTranscriptIntoEpisode(
+  targetEpisodeId: string,
+  input: IngestInput,
+  x: TranscriptExtraction,
+): Promise<string> {
+  const [target] = await db.select().from(episodes).where(eq(episodes.id, targetEpisodeId))
+  if (!target) throw new Error('Épisode cible introuvable')
+
+  const roster = await db.select({ id: people.id, displayName: people.displayName }).from(people)
+  // A published target keeps its people/topics in relation tables, not draft fields —
+  // fold them back into draft state so re-review doesn't lose them.
+  const creditRows: DraftCredit[] = await db
+    .select({ name: people.displayName, role: credits.role, suggestedPersonId: credits.personId })
+    .from(credits)
+    .innerJoin(people, eq(people.id, credits.personId))
+    .where(eq(credits.episodeId, targetEpisodeId))
+  const topicRows = await db
+    .select({ name: topics.name })
+    .from(episodeTopics)
+    .innerJoin(topics, eq(topics.id, episodeTopics.topicId))
+    .where(eq(episodeTopics.episodeId, targetEpisodeId))
+
+  const mergedCredits = unionCredits(
+    unionCredits(creditRows, target.draftCredits, roster),
+    x.credits,
+    roster,
+  )
+  const mergedTopics = unionTopics(
+    unionTopics(topicRows.map((t) => t.name), target.draftTopics),
+    x.topics,
+  )
+
+  await db.update(episodes).set({
+    title: target.title.trim() ? target.title : x.title,
+    synopsisFr: x.synopsisFr.trim() ? x.synopsisFr : target.synopsisFr,
+    synopsisEn: x.synopsisEn.trim() ? x.synopsisEn : target.synopsisEn,
+    keyTakeaways: x.keyTakeaways.length ? x.keyTakeaways : target.keyTakeaways,
+    draftCredits: mergedCredits,
+    draftTopics: mergedTopics,
+    rawTranscript: input.text,
+    status: 'draft',
+    updatedAt: new Date(),
+  }).where(eq(episodes.id, targetEpisodeId))
+
+  return targetEpisodeId
+}
+
 /** Persist an already-computed extraction as a draft episode. No LLM call here. */
 export async function persistDraft(
   input: IngestInput,
   extraction: InviteExtraction | TranscriptExtraction,
+  targetEpisodeId?: string,
 ): Promise<string> {
+  if (targetEpisodeId) {
+    if (input.kind !== 'transcript') {
+      throw new Error('Seule une transcription peut être rattachée à un épisode existant')
+    }
+    return mergeTranscriptIntoEpisode(targetEpisodeId, input, extraction as TranscriptExtraction)
+  }
+
   const roster = await db.select({ id: people.id, displayName: people.displayName }).from(people)
   const allClubs = await db.select({ id: clubs.id, name: clubs.name }).from(clubs)
   const ics = input.icsRaw ? parseIcs(input.icsRaw) : null
