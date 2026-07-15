@@ -34,12 +34,13 @@ function toLocalInput(d: Date | string | null): string {
 }
 
 export function ReviewForm({
-  draft, clubs, roster, attachCandidates,
+  draft, clubs, roster, attachCandidates, draftArtifacts,
 }: {
   draft: Episode
   clubs: Club[]
   roster: Person[]
   attachCandidates: { id: string; title: string }[]
+  draftArtifacts: ApprovePayload['artifacts']
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -60,7 +61,7 @@ export function ReviewForm({
   const [audienceLists, setAudienceLists] = useState<string[]>(draft.audienceLists ?? [])
   const [topics, setTopics] = useState<string[]>(draft.draftTopics ?? [])
   const [topicDraft, setTopicDraft] = useState('')
-  const [artifacts, setArtifacts] = useState<ApprovePayload['artifacts']>([])
+  const [artifacts, setArtifacts] = useState<ApprovePayload['artifacts']>(draftArtifacts)
 
   const [credits, setCredits] = useState<CreditRow[]>(() =>
     (draft.draftCredits as DraftCredit[]).map((c) => ({

@@ -93,8 +93,8 @@ export async function persistDraft(
   const allClubs = await db.select({ id: clubs.id, name: clubs.name }).from(clubs)
   const ics = input.icsRaw ? parseIcs(input.icsRaw) : null
 
-  const toDraftCredits = (credits: { name: string; role: DraftCredit['role'] }[]): DraftCredit[] =>
-    credits.map((c) => ({ ...c, suggestedPersonId: bestPersonMatch(roster, c.name)?.id ?? null }))
+  const toDraftCredits = (list: { name: string; role: DraftCredit['role'] }[]): DraftCredit[] =>
+    list.map((c) => ({ ...c, suggestedPersonId: bestPersonMatch(roster, c.name)?.id ?? null }))
 
   const matchClub = (name: string | null) => {
     if (!name) return null

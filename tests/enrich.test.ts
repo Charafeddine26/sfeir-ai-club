@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { clubs, people, episodes, credits, topics, episodeTopics } from '@/db/schema'
+import { clubs, people, episodes, credits, topics, episodeTopics, artifacts } from '@/db/schema'
 import { persistDraft } from '@/lib/ingest'
 import { applyApprove } from '@/app/actions'
 import type { TranscriptExtraction, InviteExtraction } from '@/lib/schemas'
@@ -51,6 +51,11 @@ describe('persistDraft with targetEpisodeId (enrich)', () => {
       .values({ slug: 'structured-outputs', name: 'Structured Outputs' })
       .returning({ id: topics.id })
     await db.insert(episodeTopics).values({ episodeId, topicId })
+    // the shape of seeded #7 on demo day also carries an artifact (slides) — must
+    // survive the enrich → review → publish round-trip
+    await db.insert(artifacts).values({
+      episodeId, kind: 'slides', url: 'https://slides.example.com/deck-42', label: 'Deck de la session',
+    })
   })
 
   it('merges into the target row — no new episode, facts untouched, prose overwritten', async () => {
@@ -95,8 +100,11 @@ describe('persistDraft with targetEpisodeId (enrich)', () => {
     ).rejects.toThrow()
   })
 
-  it('publish-after-enrich resolves the union credits and republishes (demo path)', async () => {
+  it('publish-after-enrich resolves the union credits, republishes, and keeps the existing artifact (demo path)', async () => {
     const [ep] = await db.select().from(episodes).where(eq(episodes.id, episodeId))
+    // the fixed review form seeds `artifacts` from the episode's existing rows —
+    // mirror that here instead of passing an empty array (which used to delete them)
+    const existingArtifacts = await db.select().from(artifacts).where(eq(artifacts.episodeId, episodeId))
     await applyApprove({
       episodeId, clubId, title: ep.title, episodeNumber: ep.episodeNumber,
       dateIso: ep.date!.toISOString(), format: null, locationOnsite: null, locationRemote: null,
@@ -106,12 +114,17 @@ describe('persistDraft with targetEpisodeId (enrich)', () => {
         c.suggestedPersonId
           ? { personId: c.suggestedPersonId, role: c.role }
           : { newName: c.name, role: c.role }),
-      topics: ep.draftTopics, artifacts: [],
+      topics: ep.draftTopics,
+      artifacts: existingArtifacts.map((a) => ({ kind: a.kind, url: a.url, label: a.label })),
     })
     const [after] = await db.select().from(episodes).where(eq(episodes.id, episodeId))
     expect(after.status).toBe('published')
     const credRows = await db.select().from(credits).where(eq(credits.episodeId, episodeId))
     expect(credRows).toHaveLength(2)
+    // the artifact seeded on the target episode must survive the round-trip
+    const artifactRows = await db.select().from(artifacts).where(eq(artifacts.episodeId, episodeId))
+    expect(artifactRows).toHaveLength(1)
+    expect(artifactRows[0].url).toBe('https://slides.example.com/deck-42')
   })
 
   it('still inserts a new row when no target is given (regression)', async () => {

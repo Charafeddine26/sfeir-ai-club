@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { db } from '@/db'
-import { clubs, episodes, people } from '@/db/schema'
+import { artifacts, clubs, episodes, people } from '@/db/schema'
 import { eq, ne, and } from 'drizzle-orm'
 import { normalizeName } from '@/lib/people'
 import { ReviewForm } from './review-form'
@@ -18,6 +18,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   if (!draft) notFound()
   const allClubs = await db.select().from(clubs)
   const roster = await db.select().from(people)
+  const draftArtifacts = await db.select().from(artifacts).where(eq(artifacts.episodeId, id))
   // attach candidates, pre-sorted by the ONLY matching heuristic allowed (spec §5.2):
   // title-token overlap, ties broken by recency
   const others = (await db.select().from(episodes).where(and(ne(episodes.id, id), ne(episodes.status, 'draft'))))
@@ -29,6 +30,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       clubs={allClubs}
       roster={roster}
       attachCandidates={others.map((o) => ({ id: o.id, title: o.title }))}
+      draftArtifacts={draftArtifacts.map((a) => ({ kind: a.kind, url: a.url, label: a.label }))}
     />
   )
 }

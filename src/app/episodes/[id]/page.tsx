@@ -89,7 +89,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
         )}
       </div>
 
-      {(ep.status === 'draft' || upcoming) && (
+      {upcoming && (
         <div className="mt-5">
           <Link href={`/ingest?episode=${ep.id}`} className="btn-ghost h-10 px-3.5 text-sm">
             <Microphone weight="bold" className="size-4 text-muted" />

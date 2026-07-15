@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { notFound } from 'next/navigation'
 import { db } from '@/db'
 import { episodes, clubs } from '@/db/schema'
-import { formatDateShort } from '@/lib/format'
+import { formatDateShort, isUpcoming } from '@/lib/format'
 import { IngestForm, type AttachTarget } from './ingest-form'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -17,6 +17,7 @@ export default async function IngestPage({ searchParams }: {
     if (!UUID_RE.test(episode)) notFound()
     const [ep] = await db.select().from(episodes).where(eq(episodes.id, episode))
     if (!ep) notFound()
+    if (!isUpcoming(ep.date)) notFound()
     const [club] = ep.clubId ? await db.select().from(clubs).where(eq(clubs.id, ep.clubId)) : [null]
     target = {
       id: ep.id,

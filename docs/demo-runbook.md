@@ -70,6 +70,9 @@ Pré-vol — cocher **dans l'ordre**, tout doit être vert :
    → **« Ajouter la transcription »** → bannière « Rattachement à : Épisode 7 » →
    coller la transcription (rehearsée) de la session que la salle vient de vivre.
    *(Le beat : la page plantée au segment 3 va se remplir sous leurs yeux.)*
+   Note : l'attachement de la transcription repasse temporairement l'épisode en
+   « brouillon » (il quitte les vues publiques « À venir » et la recherche) jusqu'à
+   sa republication à l'étape de révision.
 3. **Le brouillon se remplit (<60s).** Cliquer **Générer** → l'aperçu se remplit
    (titre, synopsis FR puis EN, points clés, crédits, sujets). *(Sur RAISE : streaming
    champ par champ. Sinon : messages d'étape, jamais un spinner figé.)*
