@@ -1,8 +1,9 @@
-# Runbook démo — Club Archive (23 juillet 2026)
+# Runbook — Club Archive, épisode 7 (23 juillet 2026)
 
-> But : dérouler l'arc « archive vivante → coller une transcription → brouillon
-> bilingue en <60s → valider → publication + carte Google Chat → recherche »
-> devant le SFEIR LUX AI Club. Durée cible : **8 minutes**.
+> Cadrage : les épisodes précédents ont montré des nouveautés IA ; celui-ci est un
+> **retour de terrain** — ce que ça coûte vraiment de *shipper* un outil IA chez
+> SFEIR. L'archive est l'étude de cas, pas un produit qu'on pitch.
+> Durée : **30 minutes** (dont l'arc démo de 8 minutes en segment 6).
 
 ## Avant de commencer (la veille + le matin)
 
@@ -16,6 +17,8 @@ Pré-vol — cocher **dans l'ordre**, tout doit être vert :
 - [ ] Webhook Chat configuré (`CHAT_WEBHOOK_URL`) et carte de test reçue, puis épisode de test supprimé + reseed
 - [ ] Fuseau du portable = **Europe/Luxembourg** (les dates s'affichent dans ce fuseau)
 - [ ] `npm run dev` lancé, `http://localhost:3000` ouvert, onglets prêts
+- [ ] **Captures « preuves » prêtes** (mur n°2) : trace du `generateObject` qui
+      divague + l'erreur `AI_NoObjectGeneratedError`, et un run golden 3/3
 - [ ] **Filet de sécurité** : un enregistrement vidéo de l'arc complet, au cas où
 
 ## Providers (rappel)
@@ -26,10 +29,42 @@ Pré-vol — cocher **dans l'ordre**, tout doit être vert :
   `anthropic`/`openai` (clé perso, **noms fictifs uniquement**).
 - Bascule de provider = **une ligne de `.env`** — à montrer sur une slide, pas en live.
 
-## L'arc (8 minutes)
+## La session (30 minutes) — « De la démo à la prod »
+
+1. **Cold open — le test de mémoire (1 min).** Sans slides. « Qu'a présenté Axel le
+   2 juillet ? » Laisser le silence durer. « Et Renaud, le 25 juin ? On était tous
+   là. » Thèse : la connaissance du club s'évapore.
+2. **L'idée (2 min).** Le club produit déjà deux artefacts exploitables par épisode
+   (l'email d'annonce, la transcription) ; personne n'avait relié les points. Une
+   slide : artefact → page.
+3. **Démo 1/2 — ça existe (2 min).** Étape 1 de l'arc démo ci-dessous. Quitter l'app
+   après le « planter le décor ».
+4. **Mur n°1 — scripter RAISE (5 min).** Contrainte (données réelles in-tenant
+   uniquement) → obstacle (clés API réservées aux admins) → réponse :
+   **RAISE-LLM-CLIENT**, proxy compatible OpenAI sur ma propre session. À emporter
+   pour la salle : **l'accès programmatique à RAISE existe aujourd'hui, et il est
+   réutilisable.** Cadrage honnête : le même accès que j'ai à la main, automatisé ;
+   la prod = une clé sanctionnée (une ligne de config).
+5. **Mur n°2 — l'échelle des structured outputs (6 min).** Ouvrir sur la tendance
+   (c'est LE segment actu — pas de segment news séparé). « Les structured outputs,
+   c'est un problème résolu — jusqu'à ce que votre gateway ignore
+   `response_format`. » L'échelle, preuves à l'appui : `generateObject` qui divague
+   (4000 tokens, échec ~1 fois sur 2) → schéma dans le prompt → coercition +
+   validation + retry → assistant dédié à température 0 → golden 3/3 + fixtures de
+   replay. Punch : « La fiabilité ne vient pas du modèle. Elle vient de l'ingénierie
+   autour. » **Les échecs se montrent en captures préparées, jamais en live** — le
+   chemin naïf réussit une fois sur deux, un « regardez ça planter » en direct peut
+   réussir.
+6. **Démo 2/2 — le climax (8 min).** Étapes 2 à 6 de l'arc démo ci-dessous.
+7. **Clôture (3 min).** « Chaque présentateur dans cette salle a maintenant une
+   page. » Slide roadmap, finir sur le teaser : « L'invitation de l'épisode 8 sera
+   écrite par l'archive. » Puis la demande : bénédiction de l'organisateur, adoption.
+
+## L'arc démo (8 minutes — segments 3 et 6 de la session)
 
 1. **Parcourir (2 min).** Accueil → un club → une page épisode (le « hero », façon
-   fiche IMDB : intervenants crédités, synopsis FR/EN, points clés, sujets). Montrer
+   fiche IMDB : intervenants crédités, synopsis FR/EN, points clés, sujets). Viser la
+   page d'un présentateur présent dans la salle (idéalement Nicolas / WebMCP). Montrer
    la page de *votre* session à venir : « cette session est déjà dans l'archive ».
 2. **Coller la transcription (1 min).** `/ingest` → onglet **Transcription** → coller
    la transcription (rehearsée) de la session que la salle vient de vivre.
@@ -44,14 +79,17 @@ Pré-vol — cocher **dans l'ordre**, tout doit être vert :
 6. **Recherche (1 min).** `/search` → « qu'est-ce qu'on a couvert sur X ? » → résultats.
    Si la recherche sémantique est active : une requête FR retrouve un épisode via son
    synopsis EN (« proche du sens »).
-7. **Une phrase sur RAISE/Vertex (30s)** + la slide du diff `.env` (bascule provider).
+*(L'histoire RAISE/provider ne se raconte plus ici : elle vit dans les murs n°1 et
+n°2 de la session. La slide du diff `.env` reste en réserve pour le Q&A.)*
 
 ## Si le temps manque — ordre de coupe
 
 Couper dans **cet ordre**, jamais au-delà :
-1. Recherche sémantique (garder la recherche mot-clé)
-2. Démo « invitation » live (le beat transcription suffit)
-3. **Ne jamais couper** : le beat transcription, ni la carte Chat.
+1. Le beat recherche (étape 6 de l'arc démo)
+2. Mur n°1 compressé à deux slides
+3. La slide « l'idée » (segment 2)
+4. **Ne jamais couper** : le cold open, les preuves du mur n°2, le beat
+   transcription, ni la carte Chat.
 
 ## Questions préparées
 

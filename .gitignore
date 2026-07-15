@@ -37,9 +37,19 @@ yarn-error.log*
 # user-supplied real club metadata (privacy: never committed)
 seed/real-ai-club.json
 
+# private study/strategy docs (real names + internal context: never committed)
+docs/PROJECT-OVERVIEW.md
+docs/SESSION-HANDOFF.md
+
+# playwright-mcp browser artifacts
+.playwright-mcp/
+
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# libreoffice lock files
+.~lock.*
