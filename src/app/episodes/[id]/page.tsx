@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   CalendarBlank, MapPin, Monitor, PencilSimpleLine, ArrowRight,
-  Presentation, GithubLogo, VideoCamera, LinkSimple,
+  Presentation, GithubLogo, VideoCamera, LinkSimple, Microphone,
 } from '@phosphor-icons/react/dist/ssr'
 import { db } from '@/db'
 import { episodes, clubs, credits, people, topics, episodeTopics, artifacts } from '@/db/schema'
@@ -88,6 +88,15 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
           </span>
         )}
       </div>
+
+      {(ep.status === 'draft' || upcoming) && (
+        <div className="mt-5">
+          <Link href={`/ingest?episode=${ep.id}`} className="btn-ghost h-10 px-3.5 text-sm">
+            <Microphone weight="bold" className="size-4 text-muted" />
+            Ajouter la transcription
+          </Link>
+        </div>
+      )}
 
       {/* Cast */}
       {(presenters.length > 0 || organizers.length > 0) && (

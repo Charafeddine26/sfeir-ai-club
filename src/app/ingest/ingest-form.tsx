@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import {
-  EnvelopeSimple, Microphone, Paperclip, Sparkle, SpinnerGap, ArrowRight, Warning,
+  EnvelopeSimple, Microphone, Paperclip, Sparkle, SpinnerGap, ArrowRight, Warning, LinkSimple,
 } from '@phosphor-icons/react'
 import { persistDraftAction } from '@/app/actions'
+
+export type AttachTarget = { id: string; label: string }
 
 type Kind = 'invite' | 'transcript'
 type Extraction = {
@@ -19,8 +21,8 @@ type Extraction = {
 
 const PHASES = ['Lecture du texte…', 'Extraction des métadonnées…', 'Traduction FR / EN…', 'Presque prêt…']
 
-export function IngestForm() {
-  const [kind, setKind] = useState<Kind>('invite')
+export function IngestForm({ target = null }: { target?: AttachTarget | null }) {
+  const [kind, setKind] = useState<Kind>(target ? 'transcript' : 'invite')
   const [text, setText] = useState('')
   const [icsRaw, setIcsRaw] = useState<string | undefined>(undefined)
   const [status, setStatus] = useState<'idle' | 'working' | 'ready'>('idle')
@@ -91,7 +93,7 @@ export function IngestForm() {
     if (!obj) return
     startTransition(async () => {
       try {
-        await persistDraftAction(kind, text, icsRaw, JSON.stringify(obj))
+        await persistDraftAction(kind, text, icsRaw, JSON.stringify(obj), target?.id)
       } catch (e) {
         if (e instanceof Error && !/NEXT_REDIRECT/.test(e.message)) setError(e.message)
       }
@@ -102,13 +104,23 @@ export function IngestForm() {
     <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
       {/* Input */}
       <div>
-        <fieldset className="mb-5">
-          <legend className="field-label">Type de source</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <TypeCard active={kind === 'invite'} onClick={() => setKind('invite')} icon={<EnvelopeSimple weight="duotone" className="size-6 text-accent" />} title="Annonce / invitation" hint="Email ou .ics" />
-            <TypeCard active={kind === 'transcript'} onClick={() => setKind('transcript')} icon={<Microphone weight="duotone" className="size-6 text-accent" />} title="Transcription" hint="Notes brutes" />
+        {target ? (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-accent-soft-border bg-accent-soft p-4">
+            <LinkSimple weight="bold" className="mt-0.5 size-5 shrink-0 text-accent" />
+            <div>
+              <p className="text-sm font-medium text-accent-text">Rattachement à un épisode existant</p>
+              <p className="mt-0.5 text-sm text-muted">{target.label}</p>
+            </div>
           </div>
-        </fieldset>
+        ) : (
+          <fieldset className="mb-5">
+            <legend className="field-label">Type de source</legend>
+            <div className="grid grid-cols-2 gap-3">
+              <TypeCard active={kind === 'invite'} onClick={() => setKind('invite')} icon={<EnvelopeSimple weight="duotone" className="size-6 text-accent" />} title="Annonce / invitation" hint="Email ou .ics" />
+              <TypeCard active={kind === 'transcript'} onClick={() => setKind('transcript')} icon={<Microphone weight="duotone" className="size-6 text-accent" />} title="Transcription" hint="Notes brutes" />
+            </div>
+          </fieldset>
+        )}
 
         <label htmlFor="text" className="field-label">Contenu</label>
         <textarea

@@ -29,16 +29,18 @@ export async function ingestAction(formData: FormData): Promise<void> {
   redirect(`/review/${id}`)
 }
 
-/** Persist a client-streamed extraction as a draft (Task 14 streaming path). */
+/** Persist a client-streamed extraction as a draft (Task 14 streaming path).
+ *  With targetEpisodeId: merge into that episode instead (spec 2026-07-15 Part 1). */
 export async function persistDraftAction(
   kind: 'invite' | 'transcript',
   text: string,
   icsRaw: string | undefined,
   extractionJson: string,
+  targetEpisodeId?: string,
 ): Promise<void> {
   const schema = kind === 'invite' ? inviteExtraction : transcriptExtraction
   const extraction = schema.parse(JSON.parse(extractionJson))
-  const id = await persistDraft({ kind, text, icsRaw }, extraction)
+  const id = await persistDraft({ kind, text, icsRaw }, extraction, targetEpisodeId)
   redirect(`/review/${id}`)
 }
 
