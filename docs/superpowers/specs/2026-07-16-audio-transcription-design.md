@@ -1,0 +1,142 @@
+# Audio transcription (local STT) — design
+
+**Date:** 2026-07-16
+**Status:** Approved, pending implementation plan
+**Branch context:** `club-archive-mvp`
+
+## Problem
+
+Today the "transcript enrich" flow is **text-only**: a transcript is pasted into a
+textarea or attached as `.txt`, then fed to the LLM extraction pipeline
+(`/api/extract` → `transcriptExtraction` schema → `mergeTranscriptIntoEpisode` →
+`rawTranscript`). We want to accept an **audio/video recording** of a session and
+turn it into that same transcript text, so a user can enrich an episode from a
+recording instead of a hand-written transcript.
+
+## Constraints (decided during brainstorming)
+
+- **$0, no bill ever.** No paid APIs, no free-tier-until-they-change-pricing traps.
+- **French accuracy is a heavy priority.** Sessions are messy, multi-speaker French.
+- **No binary storage.** Honors the existing project rule *"URL only. No binary
+  uploads anywhere."* Audio is transcribed then discarded; only the resulting text
+  is kept (in `rawTranscript`, unchanged).
+- **Local now, deploy later.** Must run on the developer's Mac for the demo.
+  Running STT on the deployed (free Cloud Run) app is explicitly **out of scope** —
+  local Whisper won't run there without a paid GPU. Deferred, not solved.
+- **Provider not OpenAI, not RAISE** (RAISE has no audio endpoint). Chosen backend:
+  self-hosted **whisper.cpp**, which is free and runs well on Apple Silicon.
+
+## Core principle
+
+Audio → text happens **upstream of everything that exists today**. The transcription
+step produces the same `text` that currently comes from the textarea. Downstream is
+**completely unchanged**: no DB schema change, no new persisted storage, no new
+extraction logic. STT "just fills the textarea we already have."
+
+## Architecture
+
+### Unit 1 — `src/lib/transcribe.ts` (the transcribe seam)
+
+Mirrors the existing provider + replay-fixture shape of `extractObject` in
+`src/lib/llm.ts`.
+
+- Env `TRANSCRIBE_PROVIDER`: `whisper` (live, local) | `replay` (default).
+- Keyed by **SHA-256 of the audio bytes** → fixture at
+  `fixtures/replay/audio/<hash>.txt`.
+- `replay` (default): read the cached transcript; **throw** if the fixture is
+  missing (consistent with `extractObject`'s replay behavior).
+- `whisper` (live): run local Whisper, then **auto-record** the transcript to a
+  fixture — the same "wifi died mid-demo" insurance the LLM pipeline already uses.
+  If the live call fails, fall back to a cached fixture if one exists, else throw.
+
+**Interface:**
+```
+transcribe(audio: Buffer, opts?: { lang?: string }): Promise<string>   // returns transcript text
+audioHash(audio: Buffer): string                                       // SHA-256, for fixture keying
+```
+
+**Why this shape:** it is the single point that makes "deploy later" cheap. Swapping
+local Whisper for Google Cloud STT / Groq / a future RAISE-audio endpoint is a new
+branch in this one file; nothing else in the app moves.
+
+### Unit 2 — Local Whisper backend (whisper.cpp)
+
+- **whisper.cpp with `large-v3`, Metal-accelerated, language forced to `fr`.**
+  Free, fast on Apple Silicon, strong on French. (A French fine-tune GGML model may
+  be substituted later for even better messy-meeting accuracy; not required for v1.)
+- Uploads are normalized to **16 kHz mono WAV via `ffmpeg`** (`brew install ffmpeg`),
+  because whisper.cpp expects WAV input.
+- Invoked from the route via `child_process`; the transcript is read from
+  whisper.cpp's `-otxt` output.
+- **Setup prerequisites** (documented for the developer): `ffmpeg` installed,
+  whisper.cpp binary built, `large-v3` GGML model downloaded. Paths configured via
+  env (e.g. `WHISPER_BIN`, `WHISPER_MODEL`).
+
+### Unit 3 — `src/app/api/transcribe/route.ts` (transient upload path)
+
+New `POST` API route accepting a **multipart** body. A new route (not the existing
+`file.text()` path) is required because audio is binary. The existing `/api/extract`
+route is the closest precedent for structure.
+
+Flow:
+1. Receive the audio file.
+2. Write bytes to an **OS temp file**.
+3. `ffmpeg` → 16 kHz mono WAV.
+4. `transcribe()` (Unit 1) → text.
+5. **Delete the temp file(s) in a `finally` block** — nothing persists: no DB row,
+   no object storage, no `recording` artifact. The "no binary storage" rule holds.
+6. Return `{ text }`.
+
+### Unit 4 — Client (`src/app/ingest/ingest-form.tsx`)
+
+Add an **audio file input** (`accept="audio/*,video/*"`), shown for the `transcript`
+source kind, alongside the existing `.txt/.ics` attach control.
+
+Flow (**fill-for-review**):
+1. On file select, POST the file to `/api/transcribe` (multipart).
+2. Show a "transcription en cours…" working state.
+3. On response, **populate the transcript textarea** with the returned text.
+4. The user **reviews and corrects** the text (important — French STT will have
+   errors), then presses the existing **Generate** button.
+
+STT does not auto-chain into extraction. It stops at filling the textarea so a human
+can correct before the LLM extracts structured data.
+
+## Data flow
+
+```
+[audio file] → /api/transcribe (temp file → ffmpeg → whisper.cpp → text → delete temp)
+            → textarea populated → user reviews/edits
+            → Generate → /api/extract (UNCHANGED) → transcriptExtraction
+            → persistDraft / mergeTranscriptIntoEpisode → rawTranscript (UNCHANGED)
+```
+
+## Error handling
+
+- Missing `ffmpeg` or whisper binary/model → clear, actionable setup message.
+- Unsupported / corrupt audio → HTTP 400 with a readable error.
+- Oversized or very long file → enforce a size cap; warn the user.
+- Temp files always removed in `finally`, even on error.
+- `TRANSCRIBE_PROVIDER=replay` with no matching fixture → throw (mirrors
+  `extractObject`).
+
+## Testing
+
+- **Unit:** `transcribe.ts` against the `replay` provider — deterministic, needs no
+  audio binary in CI. Cover: fixture hit, fixture miss (throws), hash stability.
+- **Golden:** one small audio fixture → known transcript, following the existing
+  `tests/extract.test.ts` + golden-replay harness pattern.
+- Downstream extraction tests are unaffected (pipeline unchanged).
+
+## Explicitly out of scope
+
+- Running STT on the deployed Cloud Run app (needs a paid GPU or a hosted STT
+  service). Deferred; the Unit 1 seam is what makes it a later config change.
+- Persisting audio / linking a `recording` artifact from the upload.
+- Speaker diarization, timestamps, live-mic capture.
+
+## Non-changes (explicit)
+
+- DB schema: **no change**. `rawTranscript` already stores transcript text.
+- `/api/extract`, `transcriptExtraction`, `mergeTranscriptIntoEpisode`,
+  `persistDraft`: **unchanged**.
