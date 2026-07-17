@@ -111,3 +111,9 @@ body {
     @apply text-xs font-medium uppercase tracking-[0.18em] text-faint;
   }
 }
+
+@keyframes wave {
+  0%, 100% { height: 0.35rem; opacity: 0.5; }
+  50% { height: 1.4rem; opacity: 1; }
+}
+.animate-wave { animation: wave 1s ease-in-out infinite; }

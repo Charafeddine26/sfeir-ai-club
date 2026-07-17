@@ -5,6 +5,7 @@ import {
   EnvelopeSimple, Microphone, Paperclip, Sparkle, SpinnerGap, ArrowRight, Warning, LinkSimple,
 } from '@phosphor-icons/react'
 import { persistDraftAction } from '@/app/actions'
+import { TranscribeProgress } from './transcribe-progress'
 
 export type AttachTarget = { id: string; label: string }
 
@@ -31,6 +32,9 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const fileRef = useRef<HTMLInputElement>(null)
+  const audioRef = useRef<HTMLInputElement>(null)
+  const [prog, setProg] = useState<{ phase: 'converting' | 'transcribing'; percent?: number } | null>(null)
+  const [elapsed, setElapsed] = useState(0)
 
   // cycle staged status messages while working (never a frozen spinner — spec §9.2)
   useEffect(() => {
@@ -38,6 +42,12 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
     const t = setInterval(() => setPhase((p) => Math.min(p + 1, PHASES.length - 1)), 1200)
     return () => clearInterval(t)
   }, [status])
+
+  useEffect(() => {
+    if (!prog) { setElapsed(0); return }
+    const t = setInterval(() => setElapsed((e) => e + 1), 1000)
+    return () => clearInterval(t)
+  }, [prog])
 
   async function generate() {
     setError(null)
@@ -86,6 +96,43 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
     } catch (e) {
       setStatus('idle')
       setError(e instanceof Error ? e.message : 'Erreur inconnue')
+    }
+  }
+
+  async function transcribeAudio(file: File) {
+    setError(null)
+    setProg({ phase: 'converting' })
+    try {
+      const form = new FormData()
+      form.set('audio', file)
+      const res = await fetch('/api/transcribe', { method: 'POST', body: form })
+      if (!res.ok) {
+        const j = await res.json().catch(() => null)
+        throw new Error(j?.error ?? `Transcription échouée (${res.status})`)
+      }
+      const reader = res.body!.getReader()
+      const decoder = new TextDecoder()
+      let buf = ''
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buf += decoder.decode(value, { stream: true })
+        let nl: number
+        while ((nl = buf.indexOf('\n')) !== -1) {
+          const line = buf.slice(0, nl).trim()
+          buf = buf.slice(nl + 1)
+          if (!line) continue
+          const evt = JSON.parse(line)
+          if (evt.type === 'progress') setProg({ phase: evt.phase, percent: evt.percent })
+          else if (evt.type === 'result') setText((t) => (t ? `${t}\n\n${evt.text}` : evt.text))
+          else if (evt.type === 'error') throw new Error(evt.message)
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Transcription échouée.')
+    } finally {
+      setProg(null)
+      if (audioRef.current) audioRef.current.value = ''
     }
   }
 
@@ -139,6 +186,26 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
           </label>
           <input ref={fileRef} id="file" type="file" accept=".txt,.ics" className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg file:shadow-sm hover:file:bg-border" />
         </div>
+
+        {kind === 'transcript' && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface-2 px-4 py-3">
+            <Microphone weight="bold" className="size-5 shrink-0 text-muted" />
+            <label htmlFor="audio" className="text-sm text-muted">
+              …ou transcrire un <span className="font-medium text-fg">enregistrement audio</span>
+            </label>
+            <input
+              ref={audioRef}
+              id="audio"
+              type="file"
+              accept="audio/*,video/*"
+              disabled={prog !== null}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) transcribeAudio(f) }}
+              className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg file:shadow-sm hover:file:bg-border"
+            />
+          </div>
+        )}
+
+        {prog && <TranscribeProgress phase={prog.phase} percent={prog.percent} elapsed={elapsed} />}
 
         {error && (
           <p className="mt-3 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
