@@ -34,7 +34,7 @@ function runProcess(
   return new Promise((resolve, reject) => {
     let proc
     try {
-      proc = spawn(cmd, args)
+      proc = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] })
     } catch (e) {
       reject(new Error(`Impossible de lancer "${cmd}" : ${(e as Error).message}`))
       return
@@ -65,7 +65,10 @@ async function runWhisper(
   if (!model) throw new Error('WHISPER_MODEL non défini (chemin du modèle GGML whisper.cpp)')
   const bin = process.env.WHISPER_BIN ?? 'whisper-cli'
 
-  const base = path.join(tmpdir(), `stt-${audioHash(audio).slice(0, 16)}`)
+  const base = path.join(
+    tmpdir(),
+    `stt-${audioHash(audio).slice(0, 16)}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`,
+  )
   const inPath = `${base}.in`
   const wavPath = `${base}.wav`
   const outBase = `${base}.out`
