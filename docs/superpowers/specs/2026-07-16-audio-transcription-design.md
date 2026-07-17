@@ -66,9 +66,12 @@ branch in this one file; nothing else in the app moves.
 
 ### Unit 2 — Local Whisper backend (whisper.cpp)
 
-- **whisper.cpp with `large-v3`, Metal-accelerated, language forced to `fr`.**
-  Free, fast on Apple Silicon, strong on French. (A French fine-tune GGML model may
-  be substituted later for even better messy-meeting accuracy; not required for v1.)
+- **whisper.cpp with `large-v3-turbo`, Metal-accelerated, language forced to `fr`.**
+  Free, fast on Apple Silicon, strong on French. Installed & verified 2026-07-17 on an
+  Apple M4 Pro (Metal active, French confirmed). Binary
+  `~/whisper.cpp/build/bin/whisper-cli`, model
+  `~/whisper.cpp/models/ggml-large-v3-turbo.bin`. (A French fine-tune GGML may be
+  substituted later for even better messy-meeting accuracy; not required for v1.)
 - Uploads are normalized to **16 kHz mono WAV via `ffmpeg`** (`brew install ffmpeg`),
   because whisper.cpp expects WAV input.
 - Invoked from the route via `child_process`; the transcript is read from

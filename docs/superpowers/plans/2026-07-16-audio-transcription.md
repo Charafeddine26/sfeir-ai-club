@@ -189,7 +189,11 @@ import { parseWhisperProgress, ffmpegArgs, whisperArgs } from '@/lib/transcribe'
 describe('parseWhisperProgress', () => {
   it('extracts the percentage from a whisper.cpp progress line', () => {
     expect(parseWhisperProgress('whisper_print_progress_callback: progress =  42%')).toBe(42)
-    expect(parseWhisperProgress('progress = 100%')).toBe(100)
+    expect(parseWhisperProgress('whisper_print_progress_callback: progress = 100%')).toBe(100)
+  })
+  it('clamps the overshoot whisper.cpp emits on short clips', () => {
+    // real whisper.cpp output observed on a short clip: "progress = 385%"
+    expect(parseWhisperProgress('whisper_print_progress_callback: progress = 385%')).toBe(100)
   })
   it('returns null for non-progress lines', () => {
     expect(parseWhisperProgress('whisper_model_load: loading model')).toBeNull()
@@ -226,7 +230,8 @@ Add to `src/lib/transcribe.ts` (below `audioHash`):
 ```ts
 export function parseWhisperProgress(line: string): number | null {
   const m = line.match(/progress\s*=\s*(\d+)%/)
-  return m ? Number(m[1]) : null
+  // whisper.cpp overshoots (e.g. "progress = 385%") on short clips — clamp to a bar-safe range.
+  return m ? Math.min(100, Number(m[1])) : null
 }
 
 export function ffmpegArgs(input: string, output: string): string[] {
