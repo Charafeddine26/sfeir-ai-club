@@ -10,6 +10,20 @@ export function audioHash(audio: Buffer): string {
   return createHash('sha256').update(audio).digest('hex')
 }
 
+export function parseWhisperProgress(line: string): number | null {
+  const m = line.match(/progress\s*=\s*(\d+)%/)
+  // whisper.cpp overshoots (e.g. "progress = 385%") on short clips — clamp to a bar-safe range.
+  return m ? Math.min(100, Number(m[1])) : null
+}
+
+export function ffmpegArgs(input: string, output: string): string[] {
+  return ['-nostdin', '-y', '-i', input, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', output]
+}
+
+export function whisperArgs(wav: string, model: string, lang: string, outBase: string): string[] {
+  return ['-m', model, '-f', wav, '-l', lang, '-otxt', '-of', outBase, '-pp', '-nt']
+}
+
 function readAudioReplay(hash: string): string | null {
   try {
     return readFileSync(path.join(AUDIO_REPLAY_DIR, `${hash}.txt`), 'utf8')
