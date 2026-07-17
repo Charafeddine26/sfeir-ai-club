@@ -2,8 +2,68 @@
 
 Archive auto-alimentée des clubs SFEIR (épisodes, intervenants, sujets).
 
-## Dev
-docker compose up -d db && npm run db:push && npm run seed && npm run dev
+## Prérequis
+
+- **Node.js 20+** (testé sur 24) et **npm**
+- **Docker** (Docker Desktop sur macOS) — pour la base Postgres + pgvector
+- *(optionnel, pour la transcription audio locale)* **ffmpeg** + un build **whisper.cpp** — voir [Transcription audio locale](#transcription-audio-locale-stt)
+
+## Démarrage rapide
+
+Tout lancer en partant de zéro :
+
+```bash
+# 1. Installer les dépendances
+npm install
+
+# 2. Créer le fichier d'environnement (les valeurs par défaut suffisent pour démarrer)
+cp .env.example .env
+
+# 3. Démarrer la base Postgres (pgvector) via Docker — écoute sur le port 5433
+docker compose up -d db
+
+# 4. Créer le schéma puis charger les données de démo (13 épisodes)
+npm run db:push
+npm run seed
+
+# 5. Lancer le serveur de dev
+npm run dev
+```
+
+Ouvrir **http://localhost:3000**.
+
+> Avec les valeurs par défaut (`LLM_PROVIDER=replay`, `TRANSCRIBE_PROVIDER=replay`),
+> l'app ne fait **aucun appel réseau** : l'extraction et la transcription rejouent
+> des fixtures enregistrées. C'est le mode idéal pour une démo hors-ligne. Pour
+> l'extraction ou la transcription en direct, voir la [Configuration](#configuration).
+
+## Configuration
+
+Toutes les variables sont dans `.env` (modèle : `.env.example`). Les principales :
+
+| Variable | Rôle | Défaut |
+|----------|------|--------|
+| `DATABASE_URL` | Connexion Postgres | `postgres://postgres:postgres@localhost:5433/clubarchive` |
+| `LLM_PROVIDER` | Fournisseur d'extraction : `replay` \| `raise` \| `openai` \| `anthropic` | `replay` |
+| `TRANSCRIBE_PROVIDER` | Transcription : `replay` \| `whisper` | `replay` |
+| `APP_BASE_URL` | URL de base pour les permaliens | `http://localhost:3000` |
+
+`replay` = aucun réseau, rejoue les fixtures. Pour l'extraction en direct, renseigner
+le fournisseur choisi (clé/URL RAISE, OpenAI ou Anthropic — voir les commentaires
+dans `.env.example`).
+
+## Scripts utiles
+
+```bash
+npm run dev        # serveur de développement
+npm run build      # build de production
+npm test           # suite de tests (crée une base clubarchive_test isolée)
+npm run db:push    # applique le schéma Drizzle à la base
+npm run seed       # (re)charge les données de démo
+```
+
+> `npm test` s'exécute contre une base **`clubarchive_test`** séparée (créée
+> automatiquement) : il ne touche jamais aux données de démo.
 
 ## Transcription audio locale (STT)
 Prérequis :
@@ -22,6 +82,15 @@ TRANSCRIBE_PROVIDER=whisper
 WHISPER_BIN=<chemin>/whisper.cpp/build/bin/whisper-cli
 WHISPER_MODEL=<chemin>/whisper.cpp/models/ggml-large-v3-turbo.bin
 ```
+
+Puis, dans `.env`, passer `TRANSCRIBE_PROVIDER=whisper` et redémarrer `npm run dev`.
+
+Utilisation dans l'app : ouvrir **`/ingest`**, choisir le type **« Transcription »**,
+puis **« …ou transcrire un enregistrement audio »** et sélectionner un fichier
+audio/vidéo. Une barre de progression réelle s'affiche pendant la transcription ;
+le texte obtenu remplit la zone de transcription pour **relecture et correction**
+avant de lancer l'extraction (bouton **Générer**). La transcription ne déclenche
+jamais l'extraction automatiquement.
 
 L'audio est transcrit dans un fichier temporaire supprimé immédiatement après
 usage — jamais stocké. Chaque transcription en direct est automatiquement
