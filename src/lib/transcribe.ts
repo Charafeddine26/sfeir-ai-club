@@ -1,0 +1,51 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+const AUDIO_REPLAY_DIR = path.join(process.cwd(), 'fixtures', 'replay', 'audio')
+
+export type TranscribeProgress = { phase: 'converting' | 'transcribing'; percent?: number }
+
+export function audioHash(audio: Buffer): string {
+  return createHash('sha256').update(audio).digest('hex')
+}
+
+function readAudioReplay(hash: string): string | null {
+  try {
+    return readFileSync(path.join(AUDIO_REPLAY_DIR, `${hash}.txt`), 'utf8')
+  } catch {
+    return null
+  }
+}
+
+function writeAudioReplay(hash: string, text: string): void {
+  try {
+    mkdirSync(AUDIO_REPLAY_DIR, { recursive: true })
+    writeFileSync(path.join(AUDIO_REPLAY_DIR, `${hash}.txt`), text)
+  } catch {
+    // recording is best-effort; never break the pipeline over it
+  }
+}
+
+export async function transcribe(
+  audio: Buffer,
+  opts: { lang?: string; onProgress?: (p: TranscribeProgress) => void } = {},
+): Promise<string> {
+  const hash = audioHash(audio)
+  const provider = process.env.TRANSCRIBE_PROVIDER ?? 'replay'
+
+  if (provider !== 'whisper') {
+    const cached = readAudioReplay(hash)
+    if (cached === null) {
+      throw new Error(
+        `TRANSCRIBE_PROVIDER=replay but no fixture at fixtures/replay/audio/${hash}.txt`,
+      )
+    }
+    return cached
+  }
+
+  // 'whisper' branch is added in Task 3; keep replay-only for now.
+  const cached = readAudioReplay(hash)
+  if (cached === null) throw new Error('whisper provider not yet implemented')
+  return cached
+}
