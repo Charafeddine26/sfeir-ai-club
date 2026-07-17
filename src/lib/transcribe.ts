@@ -51,9 +51,10 @@ function runProcess(
     proc.on('error', (e) =>
       reject(new Error(`"${cmd}" introuvable ou a échoué : ${e.message}`)),
     )
-    proc.on('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`"${cmd}" a quitté avec le code ${code}`)),
-    )
+    proc.on('close', (code) => {
+      if (buf.length > 0) onStderrLine?.(buf)
+      code === 0 ? resolve() : reject(new Error(`"${cmd}" a quitté avec le code ${code}`))
+    })
   })
 }
 
@@ -85,7 +86,12 @@ async function runWhisper(
       if (p !== null) opts.onProgress?.({ phase: 'transcribing', percent: p })
     })
 
-    return readFileSync(txtPath, 'utf8').trim()
+    try {
+      return readFileSync(txtPath, 'utf8').trim()
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
+      throw e
+    }
   } finally {
     // no binary storage — always discard temp audio/output
     for (const f of [inPath, wavPath, txtPath]) rmSync(f, { force: true })
@@ -129,7 +135,7 @@ export async function transcribe(
   // provider === 'whisper'
   try {
     const text = await runWhisper(audio, opts)
-    writeAudioReplay(hash, text) // auto-record: live success becomes demo insurance
+    if (text.trim()) writeAudioReplay(hash, text) // auto-record: live success becomes demo insurance
     return text
   } catch (err) {
     const cached = readAudioReplay(hash) // whisper/ffmpeg died → replay a known recording

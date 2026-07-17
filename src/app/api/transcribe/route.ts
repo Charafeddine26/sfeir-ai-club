@@ -1,5 +1,7 @@
 import { transcribe, type TranscribeProgress } from '@/lib/transcribe'
 
+export const runtime = 'nodejs'
+
 const MAX_BYTES = 200 * 1024 * 1024 // 200 MB
 
 export async function POST(req: Request) {
