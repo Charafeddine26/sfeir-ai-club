@@ -34,7 +34,7 @@ function SiteHeader() {
             C
           </span>
           <span className="font-display text-lg font-bold tracking-tight text-fg">
-            Club<span className="text-accent">Archive</span>
+            SfeirClub<span className="text-accent">Archive</span>
           </span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
