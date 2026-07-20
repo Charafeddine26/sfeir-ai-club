@@ -10,6 +10,21 @@ Archive auto-alimentée des clubs SFEIR (épisodes, intervenants, sujets).
 
 ## Démarrage rapide
 
+**En une commande** (Docker + Postgres + proxy RAISE + app) :
+
+```bash
+./start-all.sh              # tout démarrer ; Ctrl+C arrête l'app + RAISE
+PROVIDER=raise ./start-all.sh   # + forcer l'extraction en direct via RAISE
+```
+
+Le script lance Docker si besoin, monte la base, applique le schéma, charge les
+données de démo **si la base est vide**, démarre le proxy RAISE (`../RAISE-LLM-CLIENT`,
+ignoré s'il est absent) puis l'app. Options : `SKIP_RAISE=1`, `SKIP_SEED=1`,
+`NO_APP=1` (monter les dépendances sans lancer l'app), `RAISE_DIR=…`, `APP_PORT=…`.
+
+<details>
+<summary>Ou, étape par étape</summary>
+
 Tout lancer en partant de zéro :
 
 ```bash
@@ -36,6 +51,8 @@ Ouvrir **http://localhost:3000**.
 > l'app ne fait **aucun appel réseau** : l'extraction et la transcription rejouent
 > des fixtures enregistrées. C'est le mode idéal pour une démo hors-ligne. Pour
 > l'extraction ou la transcription en direct, voir la [Configuration](#configuration).
+
+</details>
 
 ## Configuration
 
