@@ -1,0 +1,5 @@
+
+> raise-llm-client@0.1.0 dev
+> tsx watch src/server.ts
+
+RAISE proxy listening on http://127.0.0.1:8787

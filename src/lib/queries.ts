@@ -116,3 +116,61 @@ export async function getTopicBySlug(slug: string) {
     .orderBy(desc(episodes.date))
   return { topic, episodes: await toCards(eps.map((r) => r.episode)) }
 }
+
+export type CalendarItemData = EpisodeCardData & {
+  clubSlug: string | null
+  synopsis: string | null
+  location: string | null
+  rawTranscript: string | null
+  status: string
+}
+
+export async function getCalendarData(filterClubSlug?: string) {
+  const allClubs = await db.select().from(clubs)
+  
+  let targetClubId: string | null = null
+  if (filterClubSlug) {
+    const club = allClubs.find((c) => c.slug === filterClubSlug)
+    if (club) targetClubId = club.id
+  }
+
+  const allEps = await db.select().from(episodes)
+  const filteredEps = allEps.filter((e) => {
+    if (!e.date) return false
+    if (targetClubId && e.clubId !== targetClubId) return false
+    return true
+  })
+
+  const cards = await toCards(filteredEps)
+  const cardById = new Map(cards.map((c) => [c.id, c]))
+  const clubSlugMap = new Map(allClubs.map((c) => [c.id, c.slug]))
+
+  const fullCalendarItems: CalendarItemData[] = filteredEps.map((e) => {
+    const card = cardById.get(e.id)!
+    return {
+      ...card,
+      clubSlug: e.clubId ? clubSlugMap.get(e.clubId) ?? null : null,
+      synopsis: e.synopsisFr || e.synopsisEn || null,
+      location: e.locationOnsite || e.locationRemote || null,
+      rawTranscript: e.rawTranscript,
+      status: e.status,
+    }
+  })
+
+  // Sort upcoming ascending (nearest first), past descending (most recent first)
+  const upcoming = fullCalendarItems
+    .filter((e) => isUpcoming(e.date))
+    .sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0))
+
+  const past = fullCalendarItems
+    .filter((e) => !isUpcoming(e.date))
+    .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
+
+  return {
+    clubs: allClubs.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+    allEpisodes: fullCalendarItems,
+    upcoming,
+    past,
+  }
+}
+
