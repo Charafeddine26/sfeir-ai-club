@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   CalendarBlank, MapPin, Monitor, PencilSimpleLine, ArrowRight,
-  Presentation, GithubLogo, VideoCamera, LinkSimple, Microphone,
+  Presentation, GithubLogo, VideoCamera, LinkSimple, Microphone, Sparkle, ArrowLeft, ArrowUpRight
 } from '@phosphor-icons/react/dist/ssr'
 import { db } from '@/db'
 import { episodes, clubs, credits, people, topics, episodeTopics, artifacts } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { formatEpisodeDate, isUpcoming } from '@/lib/format'
 import { Avatar, Badge, TopicChip } from '@/components/ui'
+import { TranscriptPlayer } from '@/components/TranscriptPlayer'
 
 const ARTIFACT_ICON = { slides: Presentation, repo: GithubLogo, recording: VideoCamera, other: LinkSimple }
 
@@ -35,176 +36,274 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
   const upcoming = isUpcoming(ep.date)
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      {ep.status === 'draft' && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-soft-border bg-accent-soft p-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-accent-text">
-            <PencilSimpleLine weight="bold" className="size-4" />
-            Brouillon — pas encore publié.
-          </p>
-          <Link href={`/review/${ep.id}`} className="btn-accent h-9 px-3.5 text-sm">
-            Réviser <ArrowRight weight="bold" className="size-4" />
-          </Link>
-        </div>
-      )}
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 font-sans">
+      {/* Top Back Navigation Breadcrumb */}
+      <div className="mb-6 flex items-center justify-between font-mono text-xs">
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-1.5 font-bold text-muted transition-colors hover:text-accent"
+        >
+          <ArrowLeft weight="bold" className="size-4 transition-transform group-hover:-translate-x-1" />
+          <span>RETOUR À L'INDEX</span>
+        </Link>
 
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
         {club && (
-          <Link href={`/clubs/${club.slug}`} className="font-medium text-accent-text hover:underline">
-            {club.name}
+          <Link
+            href={`/clubs/${club.slug}`}
+            className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface-2 px-2.5 py-1 font-bold text-fg hover:border-accent hover:text-accent"
+          >
+            <span>{club.name}</span>
           </Link>
         )}
-        {ep.episodeNumber != null && (
-          <span className="font-mono text-faint">· Épisode {ep.episodeNumber}</span>
-        )}
-        <Badge tone={upcoming ? 'accent' : 'neutral'}>{upcoming ? 'À venir' : 'Passé'}</Badge>
       </div>
 
-      <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-fg">
-        {ep.title}
-      </h1>
-
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <CalendarBlank weight="bold" className="size-4 text-faint" />
-          {formatEpisodeDate(ep.date)}
-        </span>
-        {ep.format && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">{ep.format}</span>
-          </span>
-        )}
-        {ep.locationOnsite && (
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin weight="bold" className="size-4 text-faint" />
-            {ep.locationOnsite}
-          </span>
-        )}
-        {ep.locationRemote && (
-          <span className="inline-flex items-center gap-1.5">
-            <Monitor weight="bold" className="size-4 text-faint" />
-            {ep.locationRemote}
-          </span>
-        )}
-      </div>
-
-      {upcoming && (
-        <div className="mt-5">
-          <Link href={`/ingest?episode=${ep.id}`} className="btn-ghost h-10 px-3.5 text-sm">
-            <Microphone weight="bold" className="size-4 text-muted" />
-            Ajouter la transcription
+      {/* Draft Review Warning Banner */}
+      {ep.status === 'draft' && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-accent bg-accent-soft p-4 font-mono">
+          <p className="flex items-center gap-2 text-xs font-bold text-accent-text">
+            <PencilSimpleLine weight="bold" className="size-4" />
+            BROUILLON EN COURS — PAS ENCORE PUBLIÉ
+          </p>
+          <Link href={`/review/${ep.id}`} className="btn-accent h-8 px-3 text-xs font-bold uppercase">
+            Réviser <ArrowRight weight="bold" className="size-3.5" />
           </Link>
         </div>
       )}
 
-      {/* Cast */}
+      {/* ------------------------------------------------------------------ */}
+      {/* CASSETTE STUDIO REPLAY MASTHEAD                                    */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="relative overflow-hidden rounded-2xl border-2 border-border-strong bg-surface p-6 shadow-[5px_5px_0px_0px_var(--color-border-strong)] md:p-8">
+        {/* Background Dot Matrix Pattern & Ambient Radial Glow */}
+        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-accent/10 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-dot-matrix opacity-30" />
+
+        {/* Blueprint Corner Ticks */}
+        <span className="absolute top-2 left-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute top-2 right-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute bottom-2 left-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute bottom-2 right-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+
+        <div className="relative z-10">
+          {/* Header Metadata Stamps */}
+          <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {club && (
+                <span className="rounded border-2 border-fg bg-fg px-2 py-0.5 font-bold uppercase text-bg text-[11px]">
+                  {club.name}
+                </span>
+              )}
+              {ep.episodeNumber != null && (
+                <span className="rounded border-2 border-accent bg-accent px-2 py-0.5 font-bold uppercase text-accent-fg text-[11px]">
+                  ÉPISODE {ep.episodeNumber}
+                </span>
+              )}
+            </div>
+            <Badge tone={upcoming ? 'accent' : 'neutral'}>
+              {upcoming ? 'À VENIR' : 'SESSION ENREGISTRÉE'}
+            </Badge>
+          </div>
+
+          {/* Episode Title */}
+          <h1 className="mt-4 font-display text-3xl font-black leading-tight tracking-tight text-fg sm:text-4xl md:text-5xl">
+            {ep.title}
+          </h1>
+
+          {/* Date, Location & Format Metadata Ribbon */}
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs text-muted border-t-2 border-border-strong/60 pt-4">
+            <span className="inline-flex items-center gap-1.5 font-bold text-fg">
+              <CalendarBlank weight="bold" className="size-4 text-accent" />
+              {formatEpisodeDate(ep.date)}
+            </span>
+            {ep.format && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="rounded border border-border-strong bg-surface-2 px-2 py-0.5 font-bold uppercase text-fg">
+                  {ep.format}
+                </span>
+              </span>
+            )}
+            {ep.locationOnsite && (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin weight="bold" className="size-4 text-accent" />
+                <span>{ep.locationOnsite}</span>
+              </span>
+            )}
+            {ep.locationRemote && (
+              <span className="inline-flex items-center gap-1.5">
+                <Monitor weight="bold" className="size-4 text-accent" />
+                <span>{ep.locationRemote}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION: SPEAKER CREDIT BADGE GRID (CAST)                         */}
+      {/* ------------------------------------------------------------------ */}
       {(presenters.length > 0 || organizers.length > 0) && (
-        <div className="mt-7 flex flex-wrap gap-x-10 gap-y-5 border-t border-border pt-6">
-          {presenters.length > 0 && (
-            <div>
-              <p className="eyebrow mb-2.5">Présenté par</p>
-              <ul className="space-y-2">
-                {presenters.map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/people/${p.id}`} className="group flex items-center gap-2.5">
-                      <Avatar name={p.name} accent />
-                      <span className="font-medium text-fg group-hover:text-accent-text">{p.name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {organizers.length > 0 && (
-            <div>
-              <p className="eyebrow mb-2.5">Organisé par</p>
-              <ul className="space-y-2">
-                {organizers.map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/people/${p.id}`} className="group flex items-center gap-2.5">
-                      <Avatar name={p.name} />
-                      <span className="font-medium text-fg group-hover:text-accent-text">{p.name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <section className="mt-10">
+          <div className="mb-4 flex items-center gap-2 font-mono text-xs font-bold text-fg">
+            <span className="rounded bg-accent px-2 py-0.5 text-accent-fg">CAST //</span>
+            <span className="uppercase">INTERVENANTS & ORGANISATEURS</span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+            {presenters.map((p) => (
+              <Link
+                key={p.id}
+                href={`/people/${p.id}`}
+                className="group flex items-center justify-between rounded-xl border-2 border-border-strong bg-surface p-3.5 shadow-[2px_2px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-[3px_3px_0px_0px_var(--color-accent)]"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar name={p.name} accent />
+                  <div>
+                    <span className="block font-display text-sm font-bold text-fg group-hover:text-accent">
+                      {p.name}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold uppercase text-muted">
+                      PRÉSENTATEUR
+                    </span>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-faint transition-transform group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            ))}
+
+            {organizers.map((p) => (
+              <Link
+                key={p.id}
+                href={`/people/${p.id}`}
+                className="group flex items-center justify-between rounded-xl border-2 border-border-strong bg-surface-2 p-3.5 shadow-[2px_2px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-[3px_3px_0px_0px_var(--color-accent)]"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar name={p.name} />
+                  <div>
+                    <span className="block font-display text-sm font-bold text-fg group-hover:text-accent">
+                      {p.name}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold uppercase text-muted">
+                      ORGANISATEUR
+                    </span>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-faint transition-transform group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
-      {/* Synopsis */}
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION: SYNOPSIS                                                  */}
+      {/* ------------------------------------------------------------------ */}
       {ep.synopsisFr && (
-        <section className="mt-8">
-          <p className="eyebrow">Synopsis</p>
-          <p className="mt-2 text-lg leading-relaxed text-fg/90">{ep.synopsisFr}</p>
-        </section>
-      )}
-      {ep.synopsisEn && (
-        <section className="mt-5 border-l-2 border-border pl-4">
-          <p className="eyebrow">In English</p>
-          <p className="mt-2 leading-relaxed text-muted">{ep.synopsisEn}</p>
+        <section className="mt-10 rounded-xl border-2 border-border-strong bg-surface p-6 shadow-[3px_3px_0px_0px_var(--color-border-strong)]">
+          <div className="mb-3 flex items-center gap-2 font-mono text-xs font-bold text-fg">
+            <span className="rounded bg-accent px-2 py-0.5 text-accent-fg">01 //</span>
+            <span>SYNOPSIS DE LA SESSION</span>
+          </div>
+          <p className="font-sans text-base leading-relaxed text-fg/90">
+            {ep.synopsisFr}
+          </p>
+
+          {ep.synopsisEn && (
+            <div className="mt-5 border-t-2 border-border-strong/60 pt-4 font-sans text-sm text-muted">
+              <span className="mb-1 block font-mono text-[10px] font-bold uppercase text-accent">
+                IN ENGLISH //
+              </span>
+              <p className="leading-relaxed">{ep.synopsisEn}</p>
+            </div>
+          )}
         </section>
       )}
 
-      {/* Takeaways */}
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION: AI STAMPED KEY TAKEAWAYS (POINTS CLÉS)                   */}
+      {/* ------------------------------------------------------------------ */}
       {ep.keyTakeaways.length > 0 && (
-        <section className="mt-8">
-          <p className="eyebrow">Points clés</p>
-          <ul className="mt-3 space-y-2.5">
-            {ep.keyTakeaways.map((t, i) => (
-              <li key={i} className="flex gap-3 text-fg/90">
-                <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent" />
-                <span className="leading-relaxed">{t}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <section className="mt-10">
+          <div className="mb-4 flex items-center gap-2 font-mono text-xs font-bold text-fg">
+            <span className="rounded bg-accent px-2 py-0.5 text-accent-fg">02 //</span>
+            <span>POINTS CLÉS & ENSEIGNEMENTS</span>
+          </div>
 
-      {/* Topics */}
-      {topicRows.length > 0 && (
-        <section className="mt-8">
-          <p className="eyebrow mb-2.5">Sujets</p>
-          <div className="flex flex-wrap gap-2">
-            {topicRows.map((t) => (
-              <TopicChip key={t.slug} name={t.name} slug={t.slug} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ep.keyTakeaways.map((takeaway, i) => (
+              <div
+                key={i}
+                className="relative rounded-xl border-2 border-border-strong bg-surface p-4 shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:border-accent"
+              >
+                <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-accent">
+                  <Sparkle weight="bold" className="h-3.5 w-3.5" />
+                  <span>POINT CLÉ #{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <p className="mt-2 font-sans text-xs leading-relaxed text-fg font-medium">
+                  {takeaway}
+                </p>
+              </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Artifacts */}
-      {artifactRows.length > 0 && (
-        <section className="mt-8">
-          <p className="eyebrow mb-2.5">Ressources</p>
-          <div className="flex flex-wrap gap-2.5">
-            {artifactRows.map((a) => {
-              const Icon = ARTIFACT_ICON[a.kind]
-              return (
-                <a
-                  key={a.id}
-                  href={a.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-ghost h-10 px-3.5 text-sm"
-                >
-                  <Icon weight="bold" className="size-4 text-muted" />
-                  {a.label ?? a.url}
-                </a>
-              )
-            })}
-          </div>
-        </section>
-      )}
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION: INTERACTIVE TRANSCRIPT TIMELINE PLAYER                    */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="mt-10">
+        <div className="mb-4 flex items-center gap-2 font-mono text-xs font-bold text-fg">
+          <span className="rounded bg-accent px-2 py-0.5 text-accent-fg">03 //</span>
+          <span>TRANSCRIPTION INDEXÉE & NAVIGATION</span>
+        </div>
 
-      {/* Audience */}
-      {ep.audienceLists.length > 0 && (
-        <p className="mt-8 text-xs text-faint">
-          Annoncé à {ep.audienceLists.map((a) => <span key={a} className="font-mono">{a} </span>)}
-        </p>
-      )}
+        <TranscriptPlayer rawTranscript={ep.rawTranscript} />
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION: TOPICS & ARCHIVAL RESOURCES                               */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
+        {/* Topics Matrix */}
+        {topicRows.length > 0 && (
+          <section className="rounded-xl border-2 border-border-strong bg-surface p-5 shadow-[3px_3px_0px_0px_var(--color-border-strong)]">
+            <div className="mb-3 font-mono text-xs font-bold text-fg">
+              SUJETS ASSOCIÉS //
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {topicRows.map((t) => (
+                <TopicChip key={t.slug} name={t.name} slug={t.slug} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Resources & Artifacts */}
+        {artifactRows.length > 0 && (
+          <section className="rounded-xl border-2 border-border-strong bg-surface p-5 shadow-[3px_3px_0px_0px_var(--color-border-strong)]">
+            <div className="mb-3 font-mono text-xs font-bold text-fg">
+              RESSOURCES & LIENS //
+            </div>
+            <div className="flex flex-wrap gap-2.5 font-mono text-xs">
+              {artifactRows.map((a) => {
+                const Icon = ARTIFACT_ICON[a.kind]
+                return (
+                  <a
+                    key={a.id}
+                    href={a.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 rounded border-2 border-border-strong bg-surface-2 px-3 py-1.5 font-bold text-fg shadow-[2px_2px_0px_0px_var(--color-border-strong)] transition-all hover:border-accent hover:bg-accent hover:text-accent-fg"
+                  >
+                    <Icon weight="bold" className="size-4" />
+                    <span>{a.label ?? a.url}</span>
+                    <ArrowUpRight className="size-3" />
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+        )}
+      </div>
     </main>
   )
 }
