@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import {
-  EnvelopeSimple, Microphone, Paperclip, Sparkle, SpinnerGap, ArrowRight, Warning, LinkSimple,
+  EnvelopeSimple, Microphone, Paperclip, Sparkle, SpinnerGap, ArrowRight, Warning, LinkSimple, Check,
 } from '@phosphor-icons/react'
 import { persistDraftAction } from '@/app/actions'
 import { TranscribeProgress } from './transcribe-progress'
@@ -20,7 +20,7 @@ type Extraction = {
   keyTakeaways?: string[]
 }
 
-const PHASES = ['Lecture du texte…', 'Extraction des métadonnées…', 'Traduction FR / EN…', 'Presque prêt…']
+const PHASES = ['Lecture du texte...', 'Extraction des métadonnées...', 'Traduction FR / EN...', 'Presque prêt...']
 
 export function IngestForm({ target = null }: { target?: AttachTarget | null }) {
   const [kind, setKind] = useState<Kind>(target ? 'transcript' : 'invite')
@@ -36,7 +36,6 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
   const [prog, setProg] = useState<{ phase: 'converting' | 'transcribing'; percent?: number } | null>(null)
   const [elapsed, setElapsed] = useState(0)
 
-  // cycle staged status messages while working (never a frozen spinner — spec §9.2)
   useEffect(() => {
     if (status !== 'working') return
     const t = setInterval(() => setPhase((p) => Math.min(p + 1, PHASES.length - 1)), 1200)
@@ -77,10 +76,8 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
 
       const ct = res.headers.get('content-type') ?? ''
       if (ct.includes('application/json')) {
-        // replay mode: full object at once
         setObj(await res.json())
       } else {
-        // live stream: accumulate, render authoritative object on completion
         const reader = res.body!.getReader()
         const decoder = new TextDecoder()
         let buf = ''
@@ -88,7 +85,7 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
           const { done, value } = await reader.read()
           if (done) break
           buf += decoder.decode(value, { stream: true })
-          try { setObj(JSON.parse(buf)) } catch { /* partial — keep staged status */ }
+          try { setObj(JSON.parse(buf)) } catch { /* partial */ }
         }
         setObj(JSON.parse(buf))
       }
@@ -148,20 +145,20 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
-      {/* Input */}
+    <div className="grid gap-8 lg:grid-cols-[1fr_1fr] font-sans">
+      {/* Left Input Console */}
       <div>
         {target ? (
-          <div className="mb-5 flex items-start gap-3 rounded-xl border border-accent-soft-border bg-accent-soft p-4">
+          <div className="mb-5 flex items-start gap-3 rounded-xl border-2 border-accent bg-accent-soft p-4 font-mono">
             <LinkSimple weight="bold" className="mt-0.5 size-5 shrink-0 text-accent" />
             <div>
-              <p className="text-sm font-medium text-accent-text">Rattachement à un épisode existant</p>
-              <p className="mt-0.5 text-sm text-muted">{target.label}</p>
+              <p className="text-xs font-extrabold uppercase text-accent-text">Rattachement à un épisode existant</p>
+              <p className="mt-0.5 text-xs text-fg font-bold">{target.label}</p>
             </div>
           </div>
         ) : (
           <fieldset className="mb-5">
-            <legend className="field-label">Type de source</legend>
+            <legend className="mb-2 font-mono text-xs font-bold uppercase text-fg">Type de source</legend>
             <div className="grid grid-cols-2 gap-3">
               <TypeCard active={kind === 'invite'} onClick={() => setKind('invite')} icon={<EnvelopeSimple weight="duotone" className="size-6 text-accent" />} title="Annonce / invitation" hint="Email ou .ics" />
               <TypeCard active={kind === 'transcript'} onClick={() => setKind('transcript')} icon={<Microphone weight="duotone" className="size-6 text-accent" />} title="Transcription" hint="Notes brutes" />
@@ -169,29 +166,29 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
           </fieldset>
         )}
 
-        <label htmlFor="text" className="field-label">Contenu</label>
+        <label htmlFor="text" className="mb-2 block font-mono text-xs font-bold uppercase text-fg">Contenu de la source</label>
         <textarea
           id="text"
           rows={13}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Collez ici l’email d’annonce ou la transcription…"
-          className="text-input resize-y font-mono text-sm leading-relaxed"
+          placeholder="Collez ici l'email d'annonce, les notes brutes ou la transcription..."
+          className="w-full rounded-xl border-2 border-border-strong bg-surface p-4 font-mono text-xs leading-relaxed text-fg shadow-[3px_3px_0px_0px_var(--color-border-strong)] outline-none transition-all focus:border-accent focus:shadow-[4px_4px_0px_0px_var(--color-accent)]"
         />
 
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface-2 px-4 py-3">
-          <Paperclip weight="bold" className="size-5 shrink-0 text-muted" />
-          <label htmlFor="file" className="text-sm text-muted">
-            …ou joindre <span className="font-medium text-fg">.txt / .ics</span>
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-border-strong bg-surface-2 p-4 font-mono text-xs">
+          <Paperclip weight="bold" className="size-5 shrink-0 text-accent" />
+          <label htmlFor="file" className="text-xs text-muted">
+            Joindre un fichier <span className="font-bold text-fg">.txt / .ics</span>
           </label>
-          <input ref={fileRef} id="file" type="file" accept=".txt,.ics" className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg file:shadow-sm hover:file:bg-border" />
+          <input ref={fileRef} id="file" type="file" accept=".txt,.ics" className="text-xs text-muted file:mr-3 file:rounded-md file:border-2 file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-fg file:shadow-xs hover:file:border-accent" />
         </div>
 
         {kind === 'transcript' && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface-2 px-4 py-3">
-            <Microphone weight="bold" className="size-5 shrink-0 text-muted" />
-            <label htmlFor="audio" className="text-sm text-muted">
-              …ou transcrire un <span className="font-medium text-fg">enregistrement audio</span>
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-border-strong bg-surface-2 p-4 font-mono text-xs">
+            <Microphone weight="bold" className="size-5 shrink-0 text-accent" />
+            <label htmlFor="audio" className="text-xs text-muted">
+              Transcrire un <span className="font-bold text-fg">enregistrement audio</span>
             </label>
             <input
               ref={audioRef}
@@ -200,7 +197,7 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
               accept="audio/*,video/*"
               disabled={prog !== null}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) transcribeAudio(f) }}
-              className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg file:shadow-sm hover:file:bg-border"
+              className="text-xs text-muted file:mr-3 file:rounded-md file:border-2 file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-fg file:shadow-xs hover:file:border-accent"
             />
           </div>
         )}
@@ -208,58 +205,83 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
         {prog && <TranscribeProgress phase={prog.phase} percent={prog.percent} elapsed={elapsed} />}
 
         {error && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-3 flex items-center gap-2 font-mono text-xs font-bold text-red-600 dark:text-red-400">
             <Warning weight="fill" className="size-4" /> {error}
           </p>
         )}
 
-        <button type="button" onClick={generate} disabled={status === 'working'} className="btn-accent mt-5 h-11 px-5 text-sm">
+        <button
+          type="button"
+          onClick={generate}
+          disabled={status === 'working'}
+          className="btn-accent mt-5 h-11 px-5 font-mono text-xs font-bold uppercase shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[4px_4px_0px_0px_var(--color-accent)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+        >
           {status === 'working'
             ? <><SpinnerGap weight="bold" className="size-4 animate-spin" /> {PHASES[phase]}</>
-            : <><Sparkle weight="fill" className="size-4" /> Générer le brouillon</>}
+            : <><Sparkle weight="fill" className="size-4" /> Générer le brouillon avec l'IA</>}
         </button>
       </div>
 
-      {/* Preview */}
+      {/* Right Extracted Draft Preview */}
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <p className="eyebrow mb-2">Aperçu extrait</p>
-        <div className="surface-card min-h-64 p-6">
+        <div className="mb-2 font-mono text-xs font-bold text-fg uppercase flex items-center justify-between">
+          <span>APERÇU DU BROUILLON EXTRACTEUR //</span>
+          {status === 'ready' && <span className="text-ok font-bold">● EXTRACTION PRÊTE</span>}
+        </div>
+
+        <div className="rounded-xl border-2 border-border-strong bg-surface p-6 shadow-[4px_4px_0px_0px_var(--color-border-strong)] min-h-64">
           {status === 'idle' && !obj && (
-            <p className="text-sm text-muted">Le brouillon extrait apparaîtra ici.</p>
-          )}
-          {status === 'working' && !obj && (
-            <div className="space-y-3" aria-hidden>
-              <div className="h-7 w-3/4 animate-pulse rounded bg-surface-2" />
-              <div className="h-4 w-full animate-pulse rounded bg-surface-2" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-surface-2" />
-              <div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" />
+            <div className="flex flex-col items-center justify-center p-8 text-center font-mono text-xs text-muted">
+              <Sparkle className="size-8 text-faint mb-2" />
+              <p>Le brouillon structuré généré par l'IA apparaîtra ici.</p>
             </div>
           )}
+
+          {status === 'working' && !obj && (
+            <div className="space-y-3" aria-hidden>
+              <div className="h-7 w-3/4 animate-pulse rounded bg-surface-2 border border-border-strong" />
+              <div className="h-4 w-full animate-pulse rounded bg-surface-2 border border-border-strong" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-surface-2 border border-border-strong" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-surface-2 border border-border-strong" />
+            </div>
+          )}
+
           {obj && (
             <div>
-              <h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-fg">
-                {obj.title || 'Titre en cours…'}
+              <h2 className="font-display text-2xl font-black leading-tight tracking-tight text-fg">
+                {obj.title || 'Titre en cours...'}
               </h2>
-              {obj.club && <p className="mt-1 text-sm text-accent-text">{obj.club}</p>}
-              {obj.synopsisFr && <p className="mt-4 leading-relaxed text-fg/90">{obj.synopsisFr}</p>}
-              {obj.synopsisEn && <p className="mt-3 leading-relaxed text-muted">{obj.synopsisEn}</p>}
+              {obj.club && (
+                <p className="mt-1 font-mono text-xs font-bold uppercase text-accent">{obj.club}</p>
+              )}
+              {obj.synopsisFr && (
+                <p className="mt-4 font-sans text-xs leading-relaxed text-fg/90">{obj.synopsisFr}</p>
+              )}
+              {obj.synopsisEn && (
+                <p className="mt-3 font-sans text-xs leading-relaxed text-muted border-l-2 border-accent pl-3">{obj.synopsisEn}</p>
+              )}
               {obj.keyTakeaways && obj.keyTakeaways.length > 0 && (
-                <ul className="mt-4 space-y-1.5">
+                <div className="mt-4 space-y-1.5 font-sans text-xs">
+                  <span className="font-mono text-[10px] font-bold text-accent uppercase">POINTS CLÉS EXTRACTS //</span>
                   {obj.keyTakeaways.map((t, i) => (
-                    <li key={i} className="flex gap-2 text-sm text-fg/90">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />{t}
-                    </li>
+                    <div key={i} className="flex gap-2 text-fg">
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" />
+                      <span>{t}</span>
+                    </div>
                   ))}
-                </ul>
+                </div>
               )}
               {obj.credits && obj.credits.length > 0 && (
-                <p className="mt-4 text-sm text-muted">
-                  {obj.credits.map((c) => c.name).join(', ')}
-                </p>
+                <div className="mt-4 border-t border-border-strong/60 pt-3 font-mono text-xs">
+                  <span className="text-faint text-[10px] font-bold">CRÉDITS : </span>
+                  <span className="font-bold text-fg">{obj.credits.map((c) => c.name).join(', ')}</span>
+                </div>
               )}
               {obj.topics && obj.topics.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {obj.topics.map((t, i) => <span key={i} className="chip">{t}</span>)}
+                <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                  {obj.topics.map((t, i) => (
+                    <span key={i} className="rounded border border-border-strong bg-surface-2 px-2 py-0.5 font-bold text-accent">#{t}</span>
+                  ))}
                 </div>
               )}
             </div>
@@ -267,8 +289,15 @@ export function IngestForm({ target = null }: { target?: AttachTarget | null }) 
         </div>
 
         {status === 'ready' && obj && (
-          <button type="button" onClick={openReview} disabled={pending} className="btn-accent mt-4 h-11 w-full px-5 text-sm">
-            {pending ? <><SpinnerGap weight="bold" className="size-4 animate-spin" /> Ouverture…</> : <>Ouvrir la révision <ArrowRight weight="bold" className="size-4" /></>}
+          <button
+            type="button"
+            onClick={openReview}
+            disabled={pending}
+            className="btn-accent mt-4 h-11 w-full px-5 font-mono text-xs font-bold uppercase shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[4px_4px_0px_0px_var(--color-accent)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+          >
+            {pending
+              ? <><SpinnerGap weight="bold" className="size-4 animate-spin" /> Ouverture du studio de révision...</>
+              : <>Ouvrir le studio de révision <ArrowRight weight="bold" className="size-4" /></>}
           </button>
         )}
       </div>
@@ -283,14 +312,16 @@ function TypeCard({ active, onClick, icon, title, hint }: {
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-start gap-3 rounded-xl border p-4 text-left shadow-sm transition-colors ${
-        active ? 'border-accent bg-accent-soft ring-2 ring-accent/25' : 'border-border-strong bg-surface hover:bg-surface-2'
+      className={`flex items-start gap-3 rounded-xl border-2 p-4 text-left font-mono transition-all ${
+        active
+          ? 'border-accent bg-accent-soft shadow-[3px_3px_0px_0px_var(--color-accent)] -rotate-1'
+          : 'border-border-strong bg-surface shadow-[2px_2px_0px_0px_var(--color-border-strong)] hover:border-accent hover:bg-surface-2'
       }`}
     >
       {icon}
       <span>
-        <span className="block font-medium text-fg">{title}</span>
-        <span className="mt-0.5 block text-sm text-muted">{hint}</span>
+        <span className="block text-xs font-bold text-fg uppercase">{title}</span>
+        <span className="mt-0.5 block text-[10px] text-muted">{hint}</span>
       </span>
     </button>
   )
