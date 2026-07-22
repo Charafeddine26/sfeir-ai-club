@@ -442,7 +442,7 @@ export function ReviewForm({
             >
               {pending
                 ? <><SpinnerGap weight="bold" className="size-4 animate-spin" /> Publication en cours...</>
-                : <><Sparkle weight="fill" className="size-4" /> Publier l'épisode dans l'archive 🚀</>}
+                : <><Sparkle weight="fill" className="size-4" /> Publier l'épisode dans l'archive</>}
             </button>
             <p className="mt-2 text-[10px] text-faint text-center uppercase">
               La publication notifie automatiquement la communauté SFEIR.

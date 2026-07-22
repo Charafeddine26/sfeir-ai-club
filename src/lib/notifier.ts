@@ -7,11 +7,11 @@ export function buildEpisodeCard(e: {
   title: string; clubName: string | null; dateLabel: string; presenters: string[]; url: string
 }) {
   return {
-    text: `📚 Nouvel épisode dans l'archive : ${e.title}`,
+    text: `Nouvel épisode dans l'archive : ${e.title}`,
     cardsV2: [{
       cardId: 'episode-published',
       card: {
-        header: { title: `🎬 ${e.title}`, subtitle: e.clubName ?? '' },
+        header: { title: ` ${e.title}`, subtitle: e.clubName ?? '' },
         sections: [{
           widgets: [
             { decoratedText: { topLabel: 'Quand', text: e.dateLabel } },

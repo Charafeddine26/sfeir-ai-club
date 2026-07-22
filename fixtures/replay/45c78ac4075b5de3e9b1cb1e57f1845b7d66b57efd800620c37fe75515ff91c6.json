@@ -1,0 +1,25 @@
+{
+  "club": "SFEIR AI Meetup",
+  "episodeNumber": null,
+  "title": "Marre de copier-coller ton CLAUDE.md d'un projet à l'autre ? Viens découvrir crewrig",
+  "synopsisFr": "crewrig s'attaque au problème de la duplication des setups IA individuels en proposant une couche de configuration partagée, versionnée et open source pour vos agents IA codeurs. Écrivez vos skills et agents une fois, déployez-les à l'identique sur Claude Code, Gemini CLI et GitHub Copilot. Donnez à vos agents une mémoire persistante entre sessions et transformez chaque friction individuelle en amélioration collective grâce à une boucle de feedback intégrée. Démonstration live sur un cas concret d'onboarding IA complet d'un studio de jeux vidéo fictif.",
+  "synopsisEn": "crewrig tackles the problem of duplicated individual AI setups by providing a shared, versioned, and open-source configuration layer for your AI coding agents. Write your skills and agents once, deploy them identically across Claude Code, Gemini CLI, and GitHub Copilot. Give your agents persistent memory between sessions and transform each individual friction into collective improvement through an integrated feedback loop. Live demonstration on a concrete case of complete AI onboarding for a fictional video game studio.",
+  "credits": [
+    {
+      "name": "Hoani Cross",
+      "role": "presenter"
+    }
+  ],
+  "topics": [
+    "IA",
+    "agents IA",
+    "crewrig",
+    "configuration partagée",
+    "Claude Code",
+    "Gemini CLI",
+    "GitHub Copilot",
+    "mémoire persistante"
+  ],
+  "format": "midi",
+  "audienceLists": []
+}
