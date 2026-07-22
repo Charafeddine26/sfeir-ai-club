@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { formatDateShort, initials } from '@/lib/format'
+import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr'
 
 export function Avatar({ name, size = 'md', accent = false }: { name: string; size?: 'sm' | 'md' | 'lg'; accent?: boolean }) {
-  const dim = size === 'lg' ? 'size-12 text-base' : size === 'sm' ? 'size-7 text-[11px]' : 'size-9 text-xs'
+  const dim = size === 'lg' ? 'size-12 text-base' : size === 'sm' ? 'size-7 text-[10px]' : 'size-9 text-xs'
   return (
     <span
       aria-hidden="true"
-      className={`grid ${dim} shrink-0 select-none place-items-center rounded-full font-semibold tracking-tight
-        ${accent ? 'bg-accent-soft text-accent-text ring-1 ring-accent-soft-border' : 'bg-surface-2 text-muted ring-1 ring-border'}`}
+      className={`grid ${dim} shrink-0 select-none place-items-center rounded border font-mono font-bold tracking-tight
+        ${accent ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong bg-surface-2 text-fg'}`}
     >
       {initials(name)}
     </span>
@@ -16,8 +17,12 @@ export function Avatar({ name, size = 'md', accent = false }: { name: string; si
 
 export function TopicChip({ name, slug }: { name: string; slug: string }) {
   return (
-    <Link href={`/topics/${slug}`} className="chip transition-colors hover:bg-accent-soft-border/60">
-      {name}
+    <Link
+      href={`/topics/${slug}`}
+      className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2.5 py-1 font-mono text-[11px] font-bold text-fg shadow-xs transition-all hover:-rotate-1 hover:border-fg hover:bg-accent-soft hover:text-accent-text"
+    >
+      <span>#</span>
+      <span>{name}</span>
     </Link>
   )
 }
@@ -25,12 +30,12 @@ export function TopicChip({ name, slug }: { name: string; slug: string }) {
 export function Badge({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'accent' | 'ok' }) {
   const cls =
     tone === 'accent'
-      ? 'border-accent-soft-border bg-accent-soft text-accent-text font-semibold'
+      ? 'border-accent bg-accent text-accent-fg font-mono font-bold'
       : tone === 'ok'
-      ? 'border-transparent bg-ok-soft text-ok font-medium'
-      : 'border-border bg-surface-2 text-muted font-medium'
+      ? 'border-ok bg-ok-soft text-ok font-mono font-bold'
+      : 'border-border-strong bg-surface-2 text-muted font-mono font-medium'
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs ${cls}`}>
+    <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] uppercase ${cls}`}>
       {children}
     </span>
   )
@@ -51,48 +56,68 @@ export function EpisodeCard({ ep }: { ep: EpisodeCardData }) {
   return (
     <Link
       href={`/episodes/${ep.id}`}
-      className="group surface-card flex flex-col justify-between p-5 transition-all hover:-translate-y-1 hover:border-border-strong hover:shadow-md active:scale-[0.99]"
+      className="group relative flex flex-col justify-between rounded-xl border-2 border-fg bg-surface p-5 shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-1 hover:-rotate-1 hover:border-fg hover:shadow-[4px_4px_0px_0px_var(--color-fg)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
     >
       <div>
-        <div className="flex items-center justify-between gap-2 text-xs text-faint">
-          <span className="font-mono text-xs font-semibold text-accent-text truncate">{ep.clubName ?? 'Club SFEIR'}</span>
+        {/* Header Metadata Ribbon */}
+        <div className="flex items-center justify-between gap-2 font-mono text-xs">
+          <span className="truncate text-[11px] font-bold uppercase text-accent">
+            {ep.clubName ?? 'CLUB SFEIR'}
+          </span>
           <div className="flex items-center gap-1.5 shrink-0">
             {ep.episodeNumber != null && (
-              <span className="font-mono text-[11px] bg-surface-2 px-2 py-0.5 rounded border border-border/70 text-muted font-medium">
-                Ép. {ep.episodeNumber}
+              <span className="rounded border border-fg bg-fg px-1.5 py-0.2 text-[10px] font-bold uppercase text-bg">
+                ÉP. {ep.episodeNumber}
               </span>
             )}
-            {ep.upcoming && <Badge tone="accent">À venir</Badge>}
+            {ep.upcoming && <Badge tone="accent">À VENIR</Badge>}
           </div>
         </div>
-        <h3 className="mt-3 font-display text-lg font-bold leading-snug tracking-tight text-fg group-hover:text-accent-text transition-colors">
+
+        {/* Title */}
+        <h3 className="mt-3 font-display text-lg font-bold leading-snug tracking-tight text-fg transition-colors group-hover:text-accent">
           {ep.title}
         </h3>
-        <p className="mt-1.5 text-xs text-muted font-mono">{formatDateShort(ep.date)}</p>
+        
+        {/* Date */}
+        <p className="mt-2 font-mono text-[11px] text-faint">
+          DATE // {formatDateShort(ep.date)}
+        </p>
       </div>
 
       <div>
+        {/* Presenters */}
         {ep.presenters.length > 0 && (
-          <div className="mt-4 flex items-center gap-2 border-t border-border/60 pt-3">
+          <div className="mt-4 flex items-center gap-2 border-t border-border-strong/60 pt-3">
             <div className="flex -space-x-1.5">
               {ep.presenters.slice(0, 3).map((p) => (
                 <Avatar key={p} name={p} size="sm" accent />
               ))}
             </div>
-            <span className="truncate text-xs font-medium text-muted">{ep.presenters.join(', ')}</span>
+            <span className="truncate font-mono text-xs font-semibold text-muted">
+              {ep.presenters.join(', ')}
+            </span>
           </div>
         )}
-        {ep.topics.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {ep.topics.slice(0, 4).map((t) => (
-              <span key={t} className="rounded-md border border-border/60 bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted group-hover:border-accent-soft-border transition-colors">
-                {t}
+
+        {/* Topics & Arrow Action */}
+        <div className="mt-4 flex items-center justify-between border-t border-border-strong/40 pt-3">
+          <div className="flex flex-wrap gap-1">
+            {ep.topics.slice(0, 3).map((t) => (
+              <span
+                key={t}
+                className="rounded border border-border-strong bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted"
+              >
+                #{t}
               </span>
             ))}
           </div>
-        )}
+
+          <div className="flex items-center justify-center rounded border border-fg bg-fg p-1 text-bg transition-colors group-hover:bg-accent group-hover:text-accent-fg">
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </div>
+        </div>
       </div>
     </Link>
   )
 }
-

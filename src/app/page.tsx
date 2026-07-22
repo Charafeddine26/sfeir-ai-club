@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { ArrowRight, FilmSlate, CalendarDot, MagnifyingGlass, Sparkle, Plus, Radio, Compass } from '@phosphor-icons/react/dist/ssr'
+import { ArrowRight, FilmSlate, CalendarDot, MagnifyingGlass, Plus, Radio, Compass, ArrowUpRight, Pulse } from '@phosphor-icons/react/dist/ssr'
 import { getHomeData } from '@/lib/queries'
-import { EpisodeCard, Avatar } from '@/components/ui'
+import { EpisodeCard, Avatar, TopicChip } from '@/components/ui'
 import { formatDateShort } from '@/lib/format'
 
 // always fresh (DB-backed, no params) — do not prerender at build time
@@ -23,72 +23,85 @@ export default async function Home() {
   const nextUpcoming = upcoming[0]
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-8 md:py-12">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
       {/* ------------------------------------------------------------------ */}
-      {/* HERO SECTION: Archival Cover Story & Spotlight Card                 */}
+      {/* HERO SECTION: Swiss Architectural Masthead & Cassette Spotlight    */}
       {/* ------------------------------------------------------------------ */}
-      <section className="relative overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 md:p-10 shadow-sm">
-        {/* Ambient radial glow & background pattern */}
-        <div className="pointer-events-none absolute -right-20 -top-20 size-96 rounded-full bg-accent/10 blur-3xl" />
+      <section className="relative overflow-hidden rounded-2xl border-2 border-fg bg-surface p-6 shadow-[5px_5px_0px_0px_var(--color-border-strong)] md:p-10">
+        {/* Background Dot Matrix Pattern & Ambient Radial Glow */}
+        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-accent/15 blur-3xl" />
         <div className="pointer-events-none absolute inset-0 bg-dot-matrix opacity-40" />
 
+        {/* Decorative Blueprint Corner Crosshairs */}
+        <span className="absolute top-2 left-3 select-none font-mono text-xs font-black text-fg">+</span>
+        <span className="absolute top-2 right-3 select-none font-mono text-xs font-black text-fg">+</span>
+        <span className="absolute bottom-2 left-3 select-none font-mono text-xs font-black text-fg">+</span>
+        <span className="absolute bottom-2 right-3 select-none font-mono text-xs font-black text-fg">+</span>
+
         <div className="relative z-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left Column (7 cols): Hero Pitch & Primary Actions */}
+          {/* Left Column (7 cols): Editorial Pitch & Actions */}
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               {/* Archival Monospace Metadata Stamp */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface-2 px-3 py-1 text-[11px] font-mono font-medium text-muted">
+              <div className="inline-flex items-center gap-2 rounded border border-border-strong bg-surface-2 px-3 py-1 font-mono text-[11px] font-bold text-fg shadow-xs">
                 <span className="inline-block size-2 rounded-full bg-accent animate-pulse" />
                 <span>EST. 2026 // SFEIR KNOWLEDGE INDEX</span>
               </div>
 
-              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-fg sm:text-5xl md:text-[3.25rem]">
-                La <span className="italic font-serif font-normal text-accent">mémoire vivante</span> de nos clubs techniques.
+              <h1 className="mt-4 font-display text-4xl font-black leading-[1.05] tracking-tight text-fg sm:text-5xl md:text-[3.25rem]">
+                La <span className="rounded bg-accent px-2 py-0.5 text-accent-fg -rotate-1 inline-block shadow-sm">mémoire vivante</span> de nos clubs techniques.
               </h1>
-              <p className="mt-4 text-base leading-relaxed text-muted md:text-lg max-w-[54ch]">
-                Ce qui se dit en session ne s’évapore plus : chaque épisode devient une page, chaque intervenant est crédité, chaque sujet se retrouve.
+              
+              <p className="mt-4 font-sans text-base leading-relaxed text-muted md:text-lg max-w-[54ch]">
+                Ce qui se dit en session ne s'évapore plus : chaque épisode devient une page indexée, chaque intervenant est crédité, chaque sujet se retrouve.
               </p>
 
-              {/* Action Buttons */}
+              {/* Primary Action CTAs */}
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/search" className="btn-accent h-11 px-5 text-sm font-semibold shadow-md shadow-accent/15">
+                <Link
+                  href="/search"
+                  className="btn-accent h-11 px-5 font-mono text-xs font-bold uppercase shadow-[3px_3px_0px_0px_rgba(28,25,23,0.9)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] active:translate-x-0.5 active:translate-y-0.5"
+                >
                   <MagnifyingGlass weight="bold" className="size-4" />
-                  Rechercher un sujet
+                  <span>Rechercher un sujet</span>
                 </Link>
-                <Link href="/ingest" className="btn-ghost h-11 px-5 text-sm font-medium">
-                  <Plus weight="bold" className="size-4 text-muted" />
-                  Ajouter un épisode
+                <Link
+                  href="/ingest"
+                  className="arcade-cta h-11 px-5 font-mono text-xs font-bold uppercase"
+                >
+                  <Plus weight="bold" className="size-4" />
+                  <span>+1 UP Indexer</span>
                 </Link>
               </div>
             </div>
 
-            {/* Archival Status Ticker */}
-            <div className="mt-10 flex flex-wrap items-center gap-6 border-t border-border/70 pt-5 text-xs text-muted">
-              <div className="flex items-center gap-2 font-mono">
+            {/* Archival Live Status Telemetry Bar */}
+            <div className="mt-10 flex flex-wrap items-center gap-6 border-t-2 border-border-strong/80 pt-5 font-mono text-xs text-muted">
+              <div className="flex items-center gap-2">
                 <span className="size-2 rounded-full bg-ok" />
-                <span className="font-semibold text-fg">{totalEpisodes}</span> épisodes archivés
+                <span className="font-extrabold text-fg">{totalEpisodes}</span> ÉPISODES INDEXÉS
               </div>
-              <span className="h-3 w-px bg-border" />
-              <div className="flex items-center gap-2 font-mono">
-                <span className="font-semibold text-fg">{clubs.length}</span> clubs actifs
+              <span className="h-3 w-px bg-border-strong" />
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-fg">{clubs.length}</span> CLUBS ACTIFS
               </div>
-              <span className="h-3 w-px bg-border hidden sm:block" />
-              <div className="hidden sm:flex items-center gap-1.5 font-mono text-[11px] text-faint">
-                <span>SYS // READY</span>
+              <span className="h-3 w-px bg-border-strong hidden sm:block" />
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-faint">
+                <span>REPLAY: 100% DISPONIBLE</span>
               </div>
             </div>
           </div>
 
-          {/* Right Column (5 cols): High-Impact Spotlight Card */}
+          {/* Right Column (5 cols): Studio Cassette Spotlight Card */}
           <div className="lg:col-span-5">
             {nextUpcoming ? (
-              <div className="spotlight-card relative overflow-hidden rounded-xl p-6 text-stone-100 ring-1 ring-accent/30 shadow-xl shadow-stone-950/20">
-                {/* Subtle illuminated accent bar on card top */}
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent via-accent-hover to-transparent" />
+              <div className="spotlight-card relative overflow-hidden rounded-xl border-2 border-fg p-6 text-stone-100 shadow-[4px_4px_0px_0px_var(--color-fg)]">
+                {/* Illuminated Accent Header */}
+                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-accent via-accent-hover to-accent" />
 
-                <div className="flex items-center justify-between gap-2 border-b border-stone-800/80 pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-stone-800/90 pb-3">
                   <div className="flex items-center gap-2">
-                    {/* Audio Equalizer Graphic */}
+                    {/* Equalizer Soundwave Bar */}
                     <div className="flex items-end gap-0.5 h-4 px-1" title="Live audio stream index">
                       <span className="w-0.5 bg-accent rounded-full eq-bar-1" />
                       <span className="w-0.5 bg-accent rounded-full eq-bar-2" />
@@ -96,18 +109,18 @@ export default async function Home() {
                       <span className="w-0.5 bg-accent rounded-full eq-bar-4" />
                       <span className="w-0.5 bg-accent rounded-full eq-bar-5" />
                     </div>
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-accent-text font-bold">
-                      Prochaine session
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent">
+                      PROCHAINE SESSION
                     </span>
                   </div>
-                  <span className="font-mono text-xs text-stone-400">
+                  <span className="font-mono text-xs text-stone-400 font-bold">
                     {formatDateShort(nextUpcoming.date)}
                   </span>
                 </div>
 
                 <div className="mt-4">
                   {nextUpcoming.clubName && (
-                    <span className="inline-block rounded bg-stone-800/90 px-2 py-0.5 text-[11px] font-mono text-stone-300">
+                    <span className="inline-block rounded border border-stone-700 bg-stone-950 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-accent-text">
                       {nextUpcoming.clubName}
                     </span>
                   )}
@@ -117,15 +130,15 @@ export default async function Home() {
                 </div>
 
                 {nextUpcoming.presenters.length > 0 && (
-                  <div className="mt-5 flex items-center gap-3 border-t border-stone-800/80 pt-3">
+                  <div className="mt-5 flex items-center gap-3 border-t border-stone-800/90 pt-3">
                     <div className="flex -space-x-2">
                       {nextUpcoming.presenters.slice(0, 3).map((p) => (
-                        <div key={p} className="ring-2 ring-stone-900 rounded-full">
+                        <div key={p} className="ring-2 ring-stone-900 rounded">
                           <Avatar name={p} size="sm" accent />
                         </div>
                       ))}
                     </div>
-                    <span className="truncate text-xs font-medium text-stone-300">
+                    <span className="truncate font-mono text-xs font-semibold text-stone-300">
                       {nextUpcoming.presenters.join(', ')}
                     </span>
                   </div>
@@ -133,25 +146,25 @@ export default async function Home() {
 
                 <Link
                   href={`/episodes/${nextUpcoming.id}`}
-                  className="group mt-6 flex items-center justify-between rounded-lg bg-stone-800/90 px-4 py-2.5 text-xs font-semibold text-stone-100 transition-all hover:bg-accent hover:text-white"
+                  className="group mt-6 flex items-center justify-between rounded border-2 border-accent bg-accent px-4 py-2.5 font-mono text-xs font-bold uppercase text-accent-fg transition-all hover:bg-accent-hover active:scale-98"
                 >
-                  <span>Consulter la session</span>
-                  <ArrowRight weight="bold" className="size-4 text-stone-400 transition-transform group-hover:translate-x-1 group-hover:text-white" />
+                  <span>CONSULTER LA SESSION</span>
+                  <ArrowUpRight weight="bold" className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
               </div>
             ) : (
-              <div className="surface-card flex flex-col items-center justify-center p-8 text-center border-dashed border-2">
-                <div className="grid size-12 place-items-center rounded-full bg-surface-2 text-faint">
+              <div className="surface-card flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-border-strong">
+                <div className="grid size-12 place-items-center rounded-lg bg-surface-2 text-faint border border-border-strong">
                   <Radio weight="duotone" className="size-6 text-accent" />
                 </div>
-                <h3 className="mt-3 font-display text-base font-semibold text-fg">
+                <h3 className="mt-3 font-display text-base font-bold text-fg">
                   Aucune session programmée
                 </h3>
-                <p className="mt-1 text-xs text-muted max-w-xs">
-                  Un nouvel épisode a eu lieu ? Déposez les notes ou l’enregistrement audio.
+                <p className="mt-1 font-sans text-xs text-muted max-w-xs">
+                  Un nouvel épisode a eu lieu ? Déposez les notes ou l'enregistrement audio.
                 </p>
-                <Link href="/ingest" className="btn-accent mt-4 h-9 px-4 text-xs font-semibold">
-                  Indexer un épisode
+                <Link href="/ingest" className="btn-accent mt-4 h-9 px-4 font-mono text-xs font-bold uppercase">
+                  +1 UP Indexer
                 </Link>
               </div>
             )}
@@ -160,19 +173,19 @@ export default async function Home() {
       </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* SECTION 01: LES CLUBS (BENTO GRID)                                 */}
+      {/* SECTION 01: LES CLUBS (SWISS BENTO GRID)                           */}
       {/* ------------------------------------------------------------------ */}
       <section className="mt-16">
-        <div className="mb-6 flex items-center justify-between border-b border-border/80 pb-3">
+        <div className="mb-6 flex items-center justify-between border-b-2 border-fg pb-3 font-mono">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">01 //</span>
-            <h2 className="font-display text-2xl font-bold tracking-tight text-fg">Les clubs</h2>
+            <span className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">01 //</span>
+            <h2 className="font-display text-2xl font-black tracking-tight text-fg">LES CLUBS</h2>
           </div>
-          <span className="font-mono text-xs text-muted">{clubs.length} départements</span>
+          <span className="text-xs font-bold text-muted">{clubs.length} DÉPARTEMENTS</span>
         </div>
 
-        {/* Asymmetric Bento Layout (Adapts to 2, 3, or more clubs) */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+        {/* Asymmetric Bento Layout */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-12">
           {clubs.map((c, index) => {
             const monogram = CLUB_MONOGRAMS[c.slug] || c.slug.slice(0, 2).toUpperCase()
             
@@ -190,31 +203,31 @@ export default async function Home() {
               <Link
                 key={c.id}
                 href={`/clubs/${c.slug}`}
-                className={`group surface-card relative flex flex-col justify-between p-6 transition-all hover:-translate-y-1 hover:border-border-strong hover:shadow-lg active:scale-[0.99] ${colSpan}`}
+                className={`group relative flex flex-col justify-between rounded-xl border-2 border-fg bg-surface p-6 shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-1 hover:-rotate-1 hover:border-fg hover:shadow-[4px_4px_0px_0px_var(--color-fg)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${colSpan}`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="grid size-9 place-items-center rounded-lg bg-surface-2 font-mono text-xs font-bold text-fg group-hover:bg-accent group-hover:text-accent-fg transition-colors">
+                  <div className="flex items-center justify-between gap-3 font-mono">
+                    <span className="grid size-10 place-items-center rounded border-2 border-fg bg-fg text-xs font-black uppercase text-bg transition-colors group-hover:bg-accent group-hover:border-accent group-hover:text-accent-fg">
                       {monogram}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 font-mono text-[11px] font-medium text-muted">
+                    <span className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-muted">
                       <CalendarDot weight="bold" className="size-3 text-accent" />
-                      {c.episodeCount} ép.
+                      {c.episodeCount} ÉP.
                     </span>
                   </div>
 
-                  <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-fg group-hover:text-accent-text transition-colors">
+                  <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-fg transition-colors group-hover:text-accent">
                     {c.name}
                   </h3>
                   {c.tagline && (
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted line-clamp-2">
+                    <p className="mt-2 font-sans text-xs leading-relaxed text-muted line-clamp-2">
                       {c.tagline}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-semibold text-muted group-hover:text-fg">
-                  <span>Explorer les archives</span>
+                <div className="mt-6 flex items-center justify-between border-t border-border-strong/60 pt-3 font-mono text-xs font-bold text-muted group-hover:text-fg">
+                  <span>EXPLORER LES ARCHIVES</span>
                   <ArrowRight weight="bold" className="size-4 text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent" />
                 </div>
               </Link>
@@ -224,60 +237,60 @@ export default async function Home() {
       </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* SECTION 02: AUTRES SESSIONS À VENIR (if any)                        */}
-      {/* ------------------------------------------------------------------ */}
-      {upcoming.length > 1 && (
-        <section className="mt-16">
-          <div className="mb-6 flex items-center justify-between border-b border-border/80 pb-3">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">02 //</span>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-fg">Autres sessions à venir</h2>
-            </div>
-            <span className="font-mono text-xs text-muted">{upcoming.length - 1} programmées</span>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {upcoming.slice(1).map((ep) => (
-              <EpisodeCard key={ep.id} ep={ep} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* SECTION 03: DERNIERS ÉPISODES                                      */}
+      {/* SECTION 02: DERNIERS ÉPISODES                                      */}
       {/* ------------------------------------------------------------------ */}
       <section className="mt-16">
-        <div className="mb-6 flex items-center justify-between border-b border-border/80 pb-3">
+        <div className="mb-6 flex items-center justify-between border-b-2 border-fg pb-3 font-mono">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">
-              {upcoming.length > 1 ? '03 //' : '02 //'}
-            </span>
-            <h2 className="font-display text-2xl font-bold tracking-tight text-fg">Derniers épisodes</h2>
+            <span className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">02 //</span>
+            <h2 className="font-display text-2xl font-black tracking-tight text-fg">DERNIERS ÉPISODES</h2>
           </div>
-          <Link href="/search" className="group inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline">
-            <span>Tout voir</span>
+          <Link href="/search" className="group inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline">
+            <span>TOUT VOIR</span>
             <Compass weight="bold" className="size-3.5 transition-transform group-hover:rotate-45" />
           </Link>
         </div>
 
         {latest.length === 0 ? (
-          <div className="surface-card flex flex-col items-center gap-3 p-12 text-center border-dashed">
+          <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border-strong p-12 text-center">
             <FilmSlate weight="duotone" className="size-10 text-faint" />
-            <p className="text-muted">Aucun épisode publié pour l’instant.</p>
-            <Link href="/ingest" className="btn-accent h-10 px-4 text-sm font-semibold">
-              Ajouter le premier <ArrowRight weight="bold" className="size-4" />
+            <p className="font-mono text-xs text-muted">Aucun épisode publié pour l'instant.</p>
+            <Link href="/ingest" className="btn-accent h-10 px-4 font-mono text-xs font-bold uppercase">
+              +1 UP Indexer <ArrowRight weight="bold" className="size-4" />
             </Link>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((ep) => (
               <EpisodeCard key={ep.id} ep={ep} />
             ))}
           </div>
         )}
       </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* SECTION 03: TOPIC INDEX MATRIX                                    */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="mt-16">
+        <div className="mb-6 flex items-center justify-between border-b-2 border-fg pb-3 font-mono">
+          <div className="flex items-center gap-3">
+            <span className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">03 //</span>
+            <h2 className="font-display text-2xl font-black tracking-tight text-fg">MATRICE DES SUJETS</h2>
+          </div>
+          <span className="text-xs font-bold text-muted">RAPID INDEX</span>
+        </div>
+
+        <div className="flex flex-wrap gap-2 rounded-xl border-2 border-fg bg-surface-2 p-5 shadow-[3px_3px_0px_0px_var(--color-border-strong)]">
+          <TopicChip name="Frontend & UI" slug="frontend" />
+          <TopicChip name="AI & LLMs" slug="ai" />
+          <TopicChip name="Cloud Native" slug="cloud" />
+          <TopicChip name="System Architecture" slug="architecture" />
+          <TopicChip name="DevOps & CI/CD" slug="devops" />
+          <TopicChip name="Mobile & Cross-Platform" slug="mobile" />
+          <TopicChip name="Security & Auth" slug="security" />
+          <TopicChip name="Performance & CWV" slug="performance" />
+        </div>
+      </section>
     </main>
   )
 }
-
-
