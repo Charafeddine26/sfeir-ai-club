@@ -21,9 +21,12 @@ const display = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "Club Archive · SFEIR",
+  title: {
+    default: "SFEIRDEX // SFEIR Club Archive & Knowledge Index",
+    template: "%s · SFEIRDEX",
+  },
   description:
-    "L'archive vivante des clubs techniques SFEIR : épisodes, intervenants, sujets.",
+    "L'archive vivante et indexée des clubs techniques SFEIR : replays, transcriptions augmentées, cartographie des sujets et fiches intervenants.",
 };
 
 export default function RootLayout({
