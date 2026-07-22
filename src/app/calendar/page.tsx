@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { CalendarBlank, Sparkle } from '@phosphor-icons/react/dist/ssr'
+import { CalendarBlank, Sparkle, DownloadSimple } from '@phosphor-icons/react/dist/ssr'
 import { getCalendarData } from '@/lib/queries'
 import { CalendarView } from '@/components/calendar/CalendarView'
 
@@ -15,34 +15,58 @@ export default async function CalendarPage() {
   const data = await getCalendarData()
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10 md:py-14">
-      {/* Page Title & Hero Header */}
-      <section className="mb-10">
-        <div className="flex items-center gap-2">
-          <span className="eyebrow">Agenda SFEIR</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-accent-soft-border bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text">
-            <Sparkle weight="fill" className="size-3 text-accent animate-pulse" />
-            Vivant
-          </span>
-        </div>
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 font-sans">
+      {/* Page Title & Swiss Architectural Masthead */}
+      <section className="relative overflow-hidden rounded-2xl border-2 border-border-strong bg-surface p-6 shadow-[5px_5px_0px_0px_var(--color-border-strong)] md:p-8 mb-8">
+        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-accent/10 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-dot-matrix opacity-30" />
 
-        <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-fg sm:text-5xl">
-          Calendrier des clubs.
-        </h1>
-        <p className="mt-3 max-w-2xl text-base text-muted md:text-lg">
-          Explorez les rendez-vous à venir et parcourez l'historique complet des épisodes animés au sein de nos clubs.
-        </p>
+        {/* Blueprint Corner Ticks */}
+        <span className="absolute top-2 left-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute top-2 right-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute bottom-2 left-3 select-none font-mono text-xs font-black text-border-strong">+</span>
+        <span className="absolute bottom-2 right-3 select-none font-mono text-xs font-black text-border-strong">+</span>
 
-        <div className="mt-6 flex flex-wrap items-center gap-6 border-t border-border/70 pt-5 text-xs text-muted">
-          <span className="font-semibold text-fg">
-            {data.upcoming.length} session{data.upcoming.length > 1 ? 's' : ''} à venir
-          </span>
-          <span className="h-3 w-px bg-border" />
-          <span className="font-semibold text-fg">
-            {data.past.length} épisode{data.past.length > 1 ? 's' : ''} archivé{data.past.length > 1 ? 's' : ''}
-          </span>
-          <span className="h-3 w-px bg-border" />
-          <span>{data.clubs.length} clubs</span>
+        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded border border-border-strong bg-surface-2 px-3 py-1 font-mono text-[11px] font-bold text-fg shadow-xs">
+              <span className="inline-block size-2 rounded-full bg-accent animate-pulse" />
+              <span>AGENDA SFEIR // 2026 CALENDAR INDEX</span>
+            </div>
+
+            <h1 className="mt-4 font-display text-4xl font-black leading-tight tracking-tight text-fg sm:text-5xl">
+              Calendrier des clubs.
+            </h1>
+            <p className="mt-2 font-sans text-sm text-muted max-w-2xl">
+              Explorez les rendez-vous à venir et parcourez l'historique complet des épisodes animés au sein de nos clubs.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-6 border-t-2 border-border-strong/60 pt-4 font-mono text-xs text-muted">
+              <span className="font-extrabold text-fg">
+                {data.upcoming.length} SESSIONS À VENIR
+              </span>
+              <span className="h-3 w-px bg-border-strong/60" />
+              <span className="font-extrabold text-fg">
+                {data.past.length} ÉPISODES ARCHIVÉS
+              </span>
+              <span className="h-3 w-px bg-border-strong/60 hidden sm:block" />
+              <span className="hidden sm:inline font-bold text-accent">
+                {data.clubs.length} CLUBS
+              </span>
+            </div>
+          </div>
+
+          {/* Direct iCal / .ics Subscription Stamp */}
+          <div className="shrink-0">
+            <a
+              href="/api/calendar/ics"
+              download="sfeir-clubs.ics"
+              className="group flex items-center gap-2 rounded-xl border-2 border-accent bg-accent px-4 py-2.5 font-mono text-xs font-bold uppercase text-accent-fg shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:bg-accent-hover hover:shadow-[3px_3px_0px_0px_var(--color-accent)] active:scale-98"
+            >
+              <DownloadSimple weight="bold" className="size-4" />
+              <span>S'ABONNER FLUX (.ICS)</span>
+            </a>
+          </div>
         </div>
       </section>
 
