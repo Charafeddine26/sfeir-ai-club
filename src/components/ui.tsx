@@ -19,7 +19,7 @@ export function TopicChip({ name, slug }: { name: string; slug: string }) {
   return (
     <Link
       href={`/topics/${slug}`}
-      className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2.5 py-1 font-mono text-[11px] font-bold text-fg shadow-xs transition-all hover:-rotate-1 hover:border-fg hover:bg-accent-soft hover:text-accent-text"
+      className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2.5 py-1 font-mono text-[11px] font-bold text-fg shadow-xs transition-all hover:-rotate-1 hover:border-accent hover:bg-accent-soft hover:text-accent-text"
     >
       <span>#</span>
       <span>{name}</span>
@@ -56,7 +56,7 @@ export function EpisodeCard({ ep }: { ep: EpisodeCardData }) {
   return (
     <Link
       href={`/episodes/${ep.id}`}
-      className="group relative flex flex-col justify-between rounded-xl border-2 border-fg bg-surface p-5 shadow-[3px_3px_0px_0px_var(--color-border-strong)] transition-all hover:-translate-y-1 hover:-rotate-1 hover:border-fg hover:shadow-[4px_4px_0px_0px_var(--color-fg)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+      className="group relative flex flex-col justify-between rounded-xl border border-border-strong bg-surface p-5 shadow-xs transition-all hover:-translate-y-1 hover:-rotate-1 hover:border-accent hover:shadow-md active:scale-98"
     >
       <div>
         {/* Header Metadata Ribbon */}
@@ -66,7 +66,7 @@ export function EpisodeCard({ ep }: { ep: EpisodeCardData }) {
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             {ep.episodeNumber != null && (
-              <span className="rounded border border-fg bg-fg px-1.5 py-0.2 text-[10px] font-bold uppercase text-bg">
+              <span className="rounded border border-border-strong/70 bg-surface-2 px-1.5 py-0.2 text-[10px] font-bold uppercase text-muted">
                 ÉP. {ep.episodeNumber}
               </span>
             )}
@@ -88,7 +88,7 @@ export function EpisodeCard({ ep }: { ep: EpisodeCardData }) {
       <div>
         {/* Presenters */}
         {ep.presenters.length > 0 && (
-          <div className="mt-4 flex items-center gap-2 border-t border-border-strong/60 pt-3">
+          <div className="mt-4 flex items-center gap-2 border-t border-border-strong/40 pt-3">
             <div className="flex -space-x-1.5">
               {ep.presenters.slice(0, 3).map((p) => (
                 <Avatar key={p} name={p} size="sm" accent />
@@ -106,14 +106,14 @@ export function EpisodeCard({ ep }: { ep: EpisodeCardData }) {
             {ep.topics.slice(0, 3).map((t) => (
               <span
                 key={t}
-                className="rounded border border-border-strong bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted"
+                className="rounded border border-border-strong/50 bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted"
               >
                 #{t}
               </span>
             ))}
           </div>
 
-          <div className="flex items-center justify-center rounded border border-fg bg-fg p-1 text-bg transition-colors group-hover:bg-accent group-hover:text-accent-fg">
+          <div className="flex items-center justify-center rounded border border-border-strong/60 bg-surface-2 p-1 text-muted transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-fg">
             <ArrowUpRight className="h-3.5 w-3.5" />
           </div>
         </div>
