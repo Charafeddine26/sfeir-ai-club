@@ -105,9 +105,9 @@ Primary action button for indexing sessions or submitting data.
   className="group relative flex items-center gap-1.5 rounded border-2 border-fg bg-fg px-3.5 py-1.5 font-mono text-xs font-black uppercase text-bg shadow-[3px_3px_0px_0px_var(--color-accent)] transition-all hover:-translate-y-0.5 hover:bg-accent hover:text-accent-fg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
 >
   <span className="flex items-center gap-0.5 rounded bg-black/25 px-1 py-0.2 text-[9px] text-accent-fg">
-    +1 UP
+    INDEXER
   </span>
-  <span>INDEXER</span>
+  <span>UN ÉPISODE</span>
 </Link>
 ```
 
